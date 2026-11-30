@@ -19,3 +19,8 @@
   - `User-Request: <tóm tắt yêu cầu gốc>`
   - `Approved-Plan: <kế hoạch/phạm vi đã duyệt>`
   - `User-Approval: <xác nhận của người dùng>`
+
+## 4. IT Student & Project Standards
+- **Spec Interview (`SPEC.md`):** Với tính năng hoặc dự án mới chưa rõ yêu cầu, phỏng vấn ngắn 3–5 câu để làm rõ phạm vi, input/output và edge case, rồi chốt vào `SPEC.md` trước khi code.
+- **Example-Driven `/goal`:** Khi đặt mục tiêu tự chạy hoặc tác vụ lớn (`/goal`), luôn kèm ít nhất 1–2 ví dụ cụ thể (input/output mẫu hoặc tiêu chí pass/fail rõ ràng) để kiểm chứng.
+- **Technical Explanation:** Sau mỗi thay đổi code cốt lõi, giải thích ngắn gọn trong 3–5 gạch đầu dòng (nguyên nhân/ý tưởng, cơ chế hoạt động, trade-off hoặc điểm cần lưu ý khi bảo vệ/vấn đáp).
