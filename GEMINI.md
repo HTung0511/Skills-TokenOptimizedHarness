@@ -17,3 +17,4 @@
 - **Chống trôi ngữ cảnh & Bảo mật:** Luôn kiểm tra trạng thái file/Git thực tế khi mở phiên mới. Tuyệt đối không ghi cứng API key, token, mật khẩu vào code, prompt hoặc commit.
 - **Bảo toàn & Sao lưu:** Tôn trọng nội dung/thiết kế đã chốt. Phải có commit sạch hoặc bản backup trước khi sửa hàng loạt file. Không sửa file test gốc, protocol hay chạy `FINAL=True`.
 - **Kỷ luật Git:** Repo nhóm ở chế độ **READ-ONLY** (cấm push/PR/merge). Trên repo được phép ghi: chỉ làm trên nhánh được giao, không force-push, không merge khi chưa kiểm tra diff và conflict.
+- **Commit Audit Trail:** Mọi Git commit bắt buộc tuân thủ định dạng Commit Audit Trail (`User-Request:`, `Approved-Plan:`, `User-Approval:`) trong `project-rule.md`.
