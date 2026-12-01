@@ -16,6 +16,7 @@ description: Use when building, modifying, debugging, or deploying websites and 
 - Do not install new third-party packages unless approved by the user.
 
 ## 3. Verification Before Handover
+- Run `python .agents/skills/web-and-code-delivery/scripts/verify_project.py` (checking staged `.env` files, 0-byte files, and JSON/HTML syntax) and confirm exit code `0` before reporting completion.
 - Run the project's syntax check, linter, and build/test command (e.g., `npm run build`, `pytest`) and confirm exit code `0`.
 - For web UI changes, verify layout responsiveness across both desktop and mobile viewports; never equate a successful build with browser verification.
 - Provide a concise handover summary listing modified files, commands run, and any remaining limitations.

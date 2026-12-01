@@ -19,4 +19,4 @@
 - **Kỷ luật Git:** Repo nhóm ở chế độ **READ-ONLY** (cấm push/PR/merge). Trên repo được phép ghi: chỉ làm trên nhánh được giao, không force-push, không merge khi chưa kiểm tra diff và conflict.
 - **Commit Audit Trail:** Mọi Git commit bắt buộc tuân thủ định dạng Commit Audit Trail (`User-Request:`, `Approved-Plan:`, `User-Approval:`) trong `project-rule.md`.
 - **2nd-Reminder Rule:** Nếu người dùng nhắc lại cùng một lỗi/yêu cầu chỉnh sửa 2 lần, chủ động đề xuất thêm 1 dòng rule vào `GEMINI.md` hoặc `project-rule.md` (chỉ áp dụng khi được duyệt).
-- **Context Handoff:** Trước khi chuyển tác vụ lớn hoặc khi phiên làm việc quá dài, tạo/cập nhật `HANDOFF.md` (việc đã xong, file đã sửa, vấn đề tồn đọng, bước tiếp theo).
+- **Context Handoff (`TASKS.md`):** Cập nhật `TASKS.md` (theo mẫu `templates/TASKS.md`) sau mỗi cột mốc lớn hoặc trước khi chuyển đổi công cụ AI / kết thúc phiên làm việc dài.

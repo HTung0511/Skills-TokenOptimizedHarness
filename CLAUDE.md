@@ -1,5 +1,4 @@
-@AGENTS.md
-
-## Claude Code Skills
-Modular skills are located in `.claude/skills/` (`research-and-defense`, `multi-job-orchestration`, `web-and-code-delivery`).
-Load the matching `SKILL.md` on demand when a task matches its description.
+# Claude Code Entrypoint
+Read and strictly follow `@AGENTS.md` as the Single Source of Truth for all global rules.
+Discover and load modular skills from `.claude/skills/` (mirrored from `.agents/skills/`) on demand.
+Keep project state updated in `TASKS.md` after major milestones or before switching sessions.
