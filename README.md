@@ -16,6 +16,7 @@ Lightweight Multi-Agent Harness and cross-agent configuration repository for **A
   - `research-and-defense/SKILL.md` — Research, data integrity, and slide/report defense protocol.
   - `multi-job-orchestration/SKILL.md` — 5-stage multi-agent orchestration for large or high-risk tasks.
   - `web-and-code-delivery/SKILL.md` — Web & software delivery standards + deterministic `scripts/verify_project.py` check.
+  - `grill-me/SKILL.md` — One-question-at-a-time decision/plan interview with incremental markdown logging.
 - `AI_WEB_BUNDLE.md` — Single-file bundle for Web AIs (ChatGPT, Claude.ai, Gemini Web).
 
 ## Quick Start
