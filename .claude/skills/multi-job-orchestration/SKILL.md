@@ -1,32 +1,28 @@
 ---
 name: multi-job-orchestration
-description: Use when executing large, multi-file projects or high-risk workflows that require splitting work into isolated stages and independent roles (Curator, Planner, Executor, QA, Reporter) to prevent context drift and token exhaustion.
+description: Use only when explicitly requested for large, multi-file projects (>3 files) or high-risk workflows requiring isolated stages and roles (Curator, Planner, Executor, QA, Reporter).
 ---
 
 # Multi-Job Orchestration Protocol
 
-When a task spans multiple modules or risks high token consumption, estimate scope upfront, split into small tasks, and execute strictly across 5 isolated stages:
+Estimate scope upfront, split into atomic tasks, and execute strictly across 5 isolated stages:
 
-## Stage 1: Research & Ideation
-- **Source Curator:** Label sources (`MANDATORY` vs `REFERENCE`).
-- **Recovery Agent:** Rebuild clean workspace state and document every file origin.
-- **Rule:** Do not spawn a third agent; dismiss any temporary critic immediately after cross-checking.
+## Stage 1: Research & Curation
+- **Curator:** Label sources (`MANDATORY` vs `REFERENCE`) and rebuild clean workspace state.
+- Dismiss any temporary critic immediately after cross-checking; never spawn a third agent.
 
-## Stage 2: Planning & Task Splitting
-- **Planner:** Identify exact branch/version, define scope, split into atomic tasks, and halt for user `"OK"`.
-- **Conflict Checker (Separate session/prompt):** Cross-check `slides <-> report <-> artifacts` and present 2–3 options for any discrepancy.
-- **Gate:** Planner must never self-approve or execute without explicit user `"OK"`.
+## Stage 2: Planning
+- **Planner:** Pin exact branch/version, split scope into atomic tasks, and halt for user `"OK"`.
+- **Conflict Checker (separate session):** Cross-check `slides <-> report <-> artifacts` and present 2–3 options on discrepancies.
+- **Gate:** Never self-approve or execute without explicit user `"OK"`.
 
 ## Stage 3: Execution
-- **Executor:** Implement only the approved scope using minimal, maintainable changes.
-- **Hard Constraints:** Do not add unrequested scripts/audits. Do not re-run heavy models, notebooks, or pipelines if reading artifacts suffices—ask permission first. Log a milestone after each task (`"Completed X, commit Y"`).
+- **Executor:** Implement approved scope only with minimal, maintainable diffs.
+- Never add unrequested scripts/audits or re-run heavy pipelines without permission; log `"Completed X, commit Y"` per task.
 
 ## Stage 4: Verification
-- **QA:** Produce the 3-column verification table with explicit coverage metrics.
-- **Risk Triage:** Prioritize content/logic integrity first, UI/interaction second (`build pass != browser tested`).
-- **Gate:** Run one bounded check pass and stop. User must approve the audit table before Stage 5.
+- **QA:** Produce the 3-column audit table with explicit coverage metrics (content/logic first, UI second).
+- **Gate:** Run one bounded check pass, stop, and wait for user approval before Stage 5.
 
-## Stage 5: Reporting & Presentation
-- **Reporter:** Deliver concise handover notes (changes made, commit hash, tests executed, pending checklist).
-- **Slide Builder & Storyteller:** Sync verbatim numbers with sources and draft Q&A scripts.
-- **Consistency Checker:** Perform final `slide <-> report <-> artifact` check before delivery.
+## Stage 5: Reporting
+- **Reporter:** Deliver concise handover notes (changes, commit hash, checks run, pending items) and update `TASKS.md`.

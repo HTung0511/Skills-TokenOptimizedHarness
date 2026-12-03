@@ -1,27 +1,21 @@
-# AI Rules & Skills (Multi-Agent Harness)
+# AI Rules & Skills (Token-Optimized Harness)
 
-Lightweight Multi-Agent Harness and cross-agent configuration repository for **Antigravity**, **Claude Code**, **OpenAI Codex CLI**, **Cursor**, **VS Code / Windsurf**, and **Web AIs**.
+Lightweight Multi-Agent Harness for **Antigravity**, **Claude Code**, **OpenAI Codex CLI**, **Cursor**, and **VS Code / Windsurf**.
 
-## Architecture (Single Source of Truth)
+## Structure
 
-- `AGENTS.md` — **Single Source of Truth** for all global rules (`<= 50` lines), including Commit Audit Trail, 2nd-Reminder Rule, and External State (`TASKS.md`).
-- `GEMINI.md` — Lightweight Antigravity entrypoint pointing to `AGENTS.md` and `.agents/skills/`.
-- `CLAUDE.md` — Lightweight Claude Code entrypoint pointing to `@AGENTS.md` and `.claude/skills/`.
-- `sync.ps1` — PowerShell sync script copying `AGENTS.md` to `C:\Users\Admin\.gemini\GEMINI.md`, syncing `.agents/skills/` to `C:\Users\Admin\.gemini\config\skills/`, and mirroring `.agents/skills/` to `.claude/skills/` without symlinks.
-- `templates/`
-  - `project-rule.md` — Reusable project rule template (`Accountability & Commit Audit Trail`, `IT Student & Project Standards`).
-  - `TASKS.md` — External state template (`Current Goal`, `Completed`, `In Progress`, `Pending / Blockers`, `Key Technical Decisions`).
+- `AGENTS.md` — **Single Source of Truth** for all global rules (`<= 45` lines), 5 engineering principles, single-session default (`<= 3` files), and `TASKS.md` handoff.
+- `GEMINI.md` / `CLAUDE.md` — Minimal entrypoints pointing to `AGENTS.md` and `.agents/skills/` (or `.claude/skills/`).
+- `sync.ps1` — Syncs `AGENTS.md` and `.agents/skills/` to `C:\Users\Admin\.gemini\` and `.claude\skills\`.
+- `templates/` — `project-rule.md` and `TASKS.md` (external state template).
 - `.agents/rules/` — Active workspace rules (`project-rule.md`).
-- `.agents/skills/` & `.claude/skills/` — Mirrored modular agent skills:
-  - `research-and-defense/SKILL.md` — Research, data integrity, and slide/report defense protocol.
-  - `multi-job-orchestration/SKILL.md` — 5-stage multi-agent orchestration for large or high-risk tasks.
-  - `web-and-code-delivery/SKILL.md` — Web & software delivery standards + deterministic `scripts/verify_project.py` check.
-  - `grill-me/SKILL.md` — One-question-at-a-time decision/plan interview with incremental markdown logging.
-- `AI_WEB_BUNDLE.md` — Single-file bundle for Web AIs (ChatGPT, Claude.ai, Gemini Web).
+- `.agents/skills/` & `.claude/skills/` — Compressed modular skills:
+  - `research-and-defense/SKILL.md`
+  - `multi-job-orchestration/SKILL.md`
+  - `web-and-code-delivery/SKILL.md` (+ `scripts/verify_project.py`)
+  - `grill-me/SKILL.md`
 
 ## Quick Start
 
-- **Sync Global Config & Mirrors:** Run `.\sync.ps1` after editing `AGENTS.md` or `.agents/skills/`.
-- **Deterministic Project Check:** Run `python .agents/skills/web-and-code-delivery/scripts/verify_project.py` before handover.
-- **New Project Setup:** Copy `templates/project-rule.md` to `<project>/.agents/rules/project-rule.md` and `templates/TASKS.md` to `<project>/TASKS.md`.
-- **Web AIs:** Share `https://raw.githubusercontent.com/HTung0511/ai-rules-skills/main/AI_WEB_BUNDLE.md`.
+- **Sync:** `.\sync.ps1`
+- **Verify:** `python .agents/skills/web-and-code-delivery/scripts/verify_project.py`

@@ -5,18 +5,24 @@ description: Use when building, modifying, debugging, or deploying websites and 
 
 # Web & Code Delivery Protocol
 
-## 1. Pre-Code Safety & Scope
-- Inspect `git status`, active branch, and project dependencies before writing code.
-- Create a clean commit or backup copy before modifying multiple files.
-- Never modify `.env` secrets, production databases, or existing test assertions without explicit authorization.
+## 1. Pre-Code Safety
+- Surface assumptions, inspect `git status`/branch/dependencies, and stop on conflicting requirements.
+- Touch only requested files; create a clean commit or backup before multi-file edits.
+- Never modify `.env` secrets, production DBs, or existing test assertions without explicit authorization.
 
-## 2. Concrete Implementation Standards
-- Keep functions modular (target under 40 lines per function) and follow existing project naming conventions.
-- Wrap all external API calls, file I/O, and database queries in explicit error handling (`try/catch`) with clear fallback states.
-- Do not install new third-party packages unless approved by the user.
+## 2. Implementation Standards
+- Prefer simple, obvious solutions; keep functions modular (< 40 lines) following project conventions.
+- Wrap external APIs, file I/O, and DB queries in explicit error handling (`try/catch`) with clear fallbacks.
+- Do not install new third-party packages without user approval.
 
-## 3. Verification Before Handover
-- Run `python .agents/skills/web-and-code-delivery/scripts/verify_project.py` (checking staged `.env` files, 0-byte files, and JSON/HTML syntax) and confirm exit code `0` before reporting completion.
-- Run the project's syntax check, linter, and build/test command (e.g., `npm run build`, `pytest`) and confirm exit code `0`.
-- For web UI changes, verify layout responsiveness across both desktop and mobile viewports; never equate a successful build with browser verification.
-- Provide a concise handover summary listing modified files, commands run, and any remaining limitations.
+## 3. Verification & Handover
+- Run `python .agents/skills/web-and-code-delivery/scripts/verify_project.py` (exit code `0`) and project lint/build/test commands before reporting completion.
+- Verify web UI layout on both desktop and mobile viewports (`build pass != browser tested`).
+- Provide 3–5 bullet technical explanation after core code changes and update `TASKS.md` at major milestones.
+
+## 4. Anti-Rationalization Table
+| Excuse / Rationalization | Reality & Mandatory Action |
+| :--- | :--- |
+| "Tiny edit, no need to run `verify_project.py`." | Run `verify_project.py` every time before reporting done; zero exceptions. |
+| "Still in progress, I'll update `TASKS.md` later." | Update `TASKS.md` immediately after any milestone or before session switch. |
+| "The code is self-explanatory, skip explanation." | Always give a 3–5 bullet technical explanation after core code changes. |
