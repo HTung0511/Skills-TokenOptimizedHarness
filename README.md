@@ -1,24 +1,44 @@
-# AI Rules & Skills (Token-Optimized Harness)
+# AI Rules & Skills (Token-Optimized Multi-Agent Harness)
 
-Lightweight Multi-Agent Harness for **Antigravity**, **Claude Code**, **OpenAI Codex CLI**, **Cursor**, and **VS Code / Windsurf**.
+Lightweight, token-optimized Multi-Agent Harness for **Local IDEs** (Antigravity, Claude Code, OpenAI Codex CLI, Cursor, Windsurf), **Connected Cloud Agents** (Arena.ai with GitHub/Drive connectors), and **Zero-Connector Web Chat** (Self-Contained Mode).
 
-## Structure
+## Repository Structure
 
-- `AGENTS.md` — **Single Source of Truth** for all global rules (`<= 45` lines), 5 engineering principles, single-session default (`<= 3` files), and `TASKS.md` handoff.
-- `GEMINI.md` / `CLAUDE.md` — Minimal entrypoints pointing to `AGENTS.md` and `.agents/skills/` (or `.claude/skills/`).
-- `sync.ps1` — Syncs `AGENTS.md` and `.agents/skills/` to `C:\Users\Admin\.gemini\` and `.claude\skills\`.
-- `templates/` — `SPEC.md`, `project-rule.md`, `TASKS.md`, `GLOSSARY.md`, `WORKLOG.md`.
-- `.agents/rules/` — Active workspace rules (`project-rule.md`).
-- `.agents/skills/` & `.claude/skills/` — 11 compressed modular skills:
-  - `environment-and-connector-ops/SKILL.md`
-  - `doc-and-knowledge-ops/SKILL.md`
-  - `research-and-defense/SKILL.md`
-  - `multi-job-orchestration/SKILL.md`
-  - `web-and-code-delivery/SKILL.md` (+ `scripts/verify_project.py`)
-  - `grill-me/SKILL.md`
-  - WordPress skills: `wordpress-architect-and-developer`, `wp-audit-and-inventory`, `wp-performance`, `wp-lightweight-ui-standards`, `wp-qa-testing`
+- `AGENTS.md` (`<= 45` lines) — **Single Source of Truth** enforcing Capability-Flag Runtime Probe, Fast-Track single-file bugfix bypass, 4-Gate Coordinator workflow (Context → Build → Routing → Convergence), 4-Ledger Cap, English `kebab-case` naming, and Loop Breaker.
+- `GEMINI.md` / `CLAUDE.md` — Minimal entrypoints pointing to `AGENTS.md` and skill directories.
+- `sync.ps1` — Syncs `AGENTS.md` and `.agents/skills/` to local `.claude/skills/` and global `C:\Users\Admin\.gemini\` & `C:\Users\Admin\.claude\`, with automatic orphan skill pruning.
+- `templates/` — Standardized project starters: `SPEC.md`, `TASKS.md`, `GLOSSARY.md`, `WORKLOG.md`, and `project-rule.md`.
+- `.agents/rules/project-rule.md` — Active workspace guardrails for maintaining this harness repo.
+- `.agents/skills/` (11 compressed skills, `< 35` lines each, mirrored to `.claude/skills/`):
+  - **Core & Orchestration:**
+    - `environment-and-connector-ops` — Capability-flag runtime probe (Tiers 1A, 1B, 2A, 2B, 3) & cross-tier guardrails.
+    - `multi-job-orchestration` — 4-Gate Coordinator-Subagent protocol with Fast-Track bypass, file ownership locks, and Gate 4 convergence.
+    - `doc-and-knowledge-ops` — Index-first linking, 4-Ledger Cap, `WORKLOG.md` 60-line pruning, `[VERIFIED]`/`[REPORTED]`/`[UNVERIFIED]` tags, and `_archive/` disposition.
+    - `grill-me` — One-question-at-a-time interview with `[LOCKED]`/`[ASSUMPTION]` state tags, `UNLOCK:` protocol, `Invariants`, and `Out-of-Scope`.
+    - `research-and-defense` — Source separation, raw number integrity, epistemic tagging, and slide/report audit.
+    - `web-and-code-delivery` (+ `scripts/verify_project.py`) — Repo Map First, modular code standards, and deterministic verification.
+  - **WordPress / WooCommerce Pack:**
+    - `wordpress-architect-and-developer` — Pre-edit comprehension, WP/WooCommerce HPOS standards, and child-theme/plugin safety.
+    - `wp-audit-and-inventory` — Architecture triage and per-page template/plugin/asset bloat inventory.
+    - `wp-performance` — Core Web Vitals budgets, `wp_options` autoload audit, asset dequeueing, and media optimization.
+    - `wp-lightweight-ui-standards` — Semantic HTML, modern native CSS, zero unnecessary JS bloat, and conditional child-theme enqueueing.
+    - `wp-qa-testing` — Post-edit responsive, console/network, CWV, and project verification checklist.
 
-## Quick Start
+## Quick Start & Usage
 
-- **Sync:** `.\sync.ps1`
-- **Verify:** `python .agents/skills/web-and-code-delivery/scripts/verify_project.py`
+1. **Sync rules & skills locally:**
+   ```powershell
+   .\sync.ps1
+   ```
+2. **Bootstrap a new project:** Copy `templates/SPEC.md`, `templates/TASKS.md`, `templates/GLOSSARY.md`, `templates/WORKLOG.md` into the target project root, and `templates/project-rule.md` into `<project>/.agents/rules/project-rule.md`.
+3. **Verify workspace or project:**
+   ```powershell
+   # Standard check (staged .env, 0-byte, JSON, HTML; respects .verifyignore)
+   python .agents/skills/web-and-code-delivery/scripts/verify_project.py
+
+   # Scoped check (e.g., WordPress child theme or subfolder)
+   python .agents/skills/web-and-code-delivery/scripts/verify_project.py --scope wp-content/themes/flatsome-child
+
+   # Guard root ledgers during Worker subagent runs
+   python .agents/skills/web-and-code-delivery/scripts/verify_project.py --subagent-check
+   ```
