@@ -30,11 +30,18 @@ Lightweight, token-optimized Multi-Agent Harness for **Local IDEs** (Antigravity
    ```powershell
    .\sync.ps1
    ```
-2. **Bootstrap a new project:** Copy `templates/SPEC.md`, `templates/TASKS.md`, `templates/GLOSSARY.md`, `templates/WORKLOG.md` into the target project root, and `templates/project-rule.md` into `<project>/.agents/rules/project-rule.md`.
+2. **Bootstrap a new project:**
+   ```powershell
+   .\sync.ps1 -InitProject <path>
+   ```
+   *(Scaffolds `SPEC.md`, `TASKS.md`, `GLOSSARY.md`, `WORKLOG.md`, and `.agents/rules/project-rule.md` without overwriting existing files.)*
 3. **Verify workspace or project:**
    ```powershell
-   # Standard check (staged .env, 0-byte, JSON, HTML; respects .verifyignore)
+   # Standard check (staged .env, 0-byte, JSON, HTML, Python AST; auto-runs self-check in AI_WorkSpace)
    python .agents/skills/web-and-code-delivery/scripts/verify_project.py
+
+   # Explicit harness self-check (AGENTS.md <= 45, SKILL.md < 35, .agents/skills == .claude/skills)
+   python .agents/skills/web-and-code-delivery/scripts/verify_project.py --self-check
 
    # Scoped check (e.g., WordPress child theme or subfolder)
    python .agents/skills/web-and-code-delivery/scripts/verify_project.py --scope wp-content/themes/flatsome-child

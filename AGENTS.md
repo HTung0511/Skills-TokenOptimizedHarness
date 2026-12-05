@@ -14,7 +14,7 @@
 5. **Strict scope:** Chỉ chạm vào đúng các file được yêu cầu.
 
 ## 3. Tiết kiệm Token & Kích hoạt Skill
-- **Auto-Role Handshake:** Prompt đầu không có header `ROLE & TASK` → mặc định **Coordinator AI**; nêu runtime tier (`environment-and-connector-ops`) và phân luồng **Fast-Track** (sửa trực tiếp `<= 3` file) hoặc **4-Gate** (`multi-job-orchestration`).
+- **Auto-Role Handshake:** Prompt đầu không có header `ROLE & TASK` → mặc định **Coordinator AI**; nêu runtime tier (`environment-and-connector-ops`) và phân luồng **Fast-Track** (sửa lỗi/micro-task đơn file) hoặc **4-Gate** (`multi-job-orchestration`, bắt buộc cho thay đổi đa file liên kết).
 - **Fresh-Context Review:** Vai trò Reviewer/QA độc lập (`multi-job-orchestration`) bắt buộc chạy trong context/phiên mới tách biệt khỏi luồng viết code.
 - **Teaching Mode (`/teach` / `/wait-what`):** Khi người dùng hỏi *"tại sao"* hoặc muốn hiểu bản chất, dừng viết code và giải thích từng bước thuật toán, cấu trúc dữ liệu hoặc nguyên nhân gốc của bug bằng ngôn ngữ dễ hiểu.
 - **Đọc cấu hình trước:** Khi mở dự án mới, đọc `.agents/rules/project-rule.md` và `package.json`/`requirements.txt`; nếu chưa có rule, đề xuất tạo theo tech stack.

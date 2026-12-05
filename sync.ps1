@@ -1,3 +1,7 @@
+param(
+    [string]$InitProject = ""
+)
+
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $agentsFile = Join-Path $root "AGENTS.md"
@@ -7,6 +11,22 @@ $globalGeminiDir = "C:\Users\Admin\.gemini"
 $globalSkillsDir = Join-Path $globalGeminiDir "config\skills"
 $globalClaudeDir = "C:\Users\Admin\.claude"
 $globalClaudeSkillsDir = Join-Path $globalClaudeDir "skills"
+
+if ($InitProject) {
+    $templatesDir = Join-Path $root "templates"
+    New-Item -ItemType Directory -Path $InitProject -Force | Out-Null
+    foreach ($ledger in @("SPEC.md", "TASKS.md", "GLOSSARY.md", "WORKLOG.md")) {
+        $src = Join-Path $templatesDir $ledger
+        $dst = Join-Path $InitProject $ledger
+        if ((Test-Path $src) -and -not (Test-Path $dst)) { Copy-Item -Path $src -Destination $dst }
+    }
+    $rulesDir = Join-Path $InitProject ".agents\rules"
+    New-Item -ItemType Directory -Path $rulesDir -Force | Out-Null
+    $ruleDst = Join-Path $rulesDir "project-rule.md"
+    if (-not (Test-Path $ruleDst)) { Copy-Item -Path (Join-Path $templatesDir "project-rule.md") -Destination $ruleDst }
+    Write-Output "Initialized project ledgers and .agents\rules\project-rule.md in $InitProject (existing files preserved)"
+    exit 0
+}
 
 if (-not (Test-Path $agentsFile)) { throw "Missing AGENTS.md at $agentsFile" }
 if (-not (Test-Path $agentsSkills)) { throw "Missing .agents\skills at $agentsSkills" }
