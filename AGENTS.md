@@ -14,15 +14,19 @@
 5. **Strict scope:** Chỉ chạm vào đúng các file được yêu cầu.
 
 ## 3. Tiết kiệm Token & Kích hoạt Skill
-- **Single-Session Default:** Tác vụ chạm `<= 3` file mặc định chạy **1 phiên duy nhất** để tiết kiệm token; chỉ kích hoạt `multi-job-orchestration` khi người dùng yêu cầu rõ.
+- **Auto-Role Handshake:** Prompt đầu không có header `ROLE & TASK` → mặc định **Coordinator AI**; nêu runtime tier (`environment-and-connector-ops`) và phân luồng **Fast-Track** (sửa trực tiếp `<= 3` file) hoặc **4-Gate** (`multi-job-orchestration`).
+- **Fresh-Context Review:** Vai trò Reviewer/QA độc lập (`multi-job-orchestration`) bắt buộc chạy trong context/phiên mới tách biệt khỏi luồng viết code.
+- **Teaching Mode (`/teach` / `/wait-what`):** Khi người dùng hỏi *"tại sao"* hoặc muốn hiểu bản chất, dừng viết code và giải thích từng bước thuật toán, cấu trúc dữ liệu hoặc nguyên nhân gốc của bug bằng ngôn ngữ dễ hiểu.
 - **Đọc cấu hình trước:** Khi mở dự án mới, đọc `.agents/rules/project-rule.md` và `package.json`/`requirements.txt`; nếu chưa có rule, đề xuất tạo theo tech stack.
-- **Chỉ gọi đúng Skill cần thiết:**
-  - Nghiên cứu, đối chiếu số liệu, báo cáo, slide → `research-and-defense`.
-  - Lập trình, sửa web, test, deploy → `web-and-code-delivery`.
-  - Phỏng vấn làm rõ quyết định/kế hoạch từng câu → `grill-me`.
-  - Điều phối dự án lớn (khi được yêu cầu) → `multi-job-orchestration`.
+- **11 Skills chuẩn (chỉ gọi đúng Skill cần thiết):**
+  - Môi trường & Tài liệu: `environment-and-connector-ops`, `doc-and-knowledge-ops`.
+  - Nghiên cứu, Code & Điều phối: `research-and-defense`, `web-and-code-delivery`, `grill-me`, `multi-job-orchestration`.
+  - WordPress: `wordpress-architect-and-developer`, `wp-audit-and-inventory`, `wp-performance`, `wp-lightweight-ui-standards`, `wp-qa-testing`.
 
 ## 4. Ranh giới An toàn, Git & State
 - **Bảo mật & Sao lưu:** Không ghi cứng API key/token/mật khẩu; không sửa file test gốc, protocol hay chạy `FINAL=True`. Backup/commit sạch trước khi sửa hàng loạt.
 - **Kỷ luật Git & Audit Trail:** Repo nhóm là **READ-ONLY**; repo được ghi chỉ làm đúng nhánh, không force-push. Mọi commit tuân thủ `User-Request:`, `Approved-Plan:`, `User-Approval:` trong `project-rule.md`.
-- **2nd-Reminder & `TASKS.md`:** Lặp lỗi 2 lần → đề xuất thêm 1 dòng rule (chờ duyệt). Cập nhật `TASKS.md` (theo `templates/TASKS.md`) sau mỗi cột mốc lớn hoặc trước khi chuyển phiên/công cụ AI.
+- **Loop Breaker & `TASKS.md`:** Verify/test fail 2–3 lần liên tiếp cùng một lỗi → DỪNG, liệt kê giả thuyết đã thử và hỏi người dùng hoặc quay lại Gate 1. Lặp lỗi 2 lần → đề xuất thêm 1 dòng rule; cập nhật `TASKS.md` sau mỗi cột mốc.
+- **Gate 4 (Convergence):** Nếu thiếu `verify_project.py`, chạy test suite dự án hoặc kiểm tra WordPress (`wp-qa-testing` + `wp-performance` / `php -l`) trước khi báo xong.
+- **4-Ledger Cap:** Tuyệt đối không tạo file `.md` phát sinh ngoài ý muốn; mọi spec, task, thuật ngữ và log phiên chỉ ghi vào `SPEC.md`, `TASKS.md`, `GLOSSARY.md`, `WORKLOG.md` hoặc chuyển vào `_archive/`.
+- **English Naming:** Mọi tên file và thư mục do AI tạo phải dùng **Tiếng Anh** (`kebab-case`, ASCII thường, vd: `_archive/2026-12-04-ui-ux-interview.md`; ledger gốc dùng `UPPER_SNAKE_CASE`), tuyệt đối không dùng tiếng Việt/có dấu (nội dung bên trong vẫn dùng Tiếng Việt).

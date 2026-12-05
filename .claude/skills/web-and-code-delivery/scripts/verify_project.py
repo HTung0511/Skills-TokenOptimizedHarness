@@ -1,13 +1,18 @@
 """Deterministic project verification script using Python stdlib only."""
 
+import argparse
+import fnmatch
 import json
 import os
 import subprocess
-import sys
 from html.parser import HTMLParser
 from pathlib import Path
 
-SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build"}
+SKIP_DIRS = {
+    ".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build",
+    "wp-admin", "wp-includes", "vendor", ".claude", ".gemini",
+}
+LEDGER_FILES = {"SPEC.md", "TASKS.md", "GLOSSARY.md", "WORKLOG.md"}
 VOID_HTML_TAGS = {
     "area", "base", "br", "col", "embed", "hr", "img", "input",
     "link", "meta", "param", "source", "track", "wbr",
@@ -62,14 +67,44 @@ def check_staged_env_files(target: Path) -> list[str]:
     return issues
 
 
-def check_files(target: Path) -> tuple[list[str], int]:
+def load_verifyignore(root: Path) -> list[str]:
+    """Load optional .verifyignore glob patterns from target root."""
+    ignore_file = root / ".verifyignore"
+    if not ignore_file.is_file():
+        return []
+    patterns: list[str] = []
+    for raw in ignore_file.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if line and not line.startswith("#"):
+            patterns.append(line.rstrip("/"))
+    return patterns
+
+
+def is_ignored(rel_path: Path, patterns: list[str]) -> bool:
+    """Return True if relative POSIX path or any part matches .verifyignore."""
+    posix = rel_path.as_posix()
+    for pat in patterns:
+        if fnmatch.fnmatch(posix, pat) or fnmatch.fnmatch(rel_path.name, pat):
+            return True
+        if any(fnmatch.fnmatch(part, pat) for part in rel_path.parts):
+            return True
+    return False
+
+
+def check_files(scan_root: Path, base_root: Path, ignore_patterns: list[str]) -> tuple[list[str], int]:
     """Check for 0-byte files and invalid JSON/HTML files."""
     issues: list[str] = []
     checked = 0
-    for root, dirs, files in os.walk(target):
-        dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
+    for root, dirs, files in os.walk(scan_root):
+        root_path = Path(root)
+        dirs[:] = [
+            d for d in dirs
+            if d not in SKIP_DIRS and not is_ignored((root_path / d).relative_to(base_root), ignore_patterns)
+        ]
         for fname in files:
-            fpath = Path(root) / fname
+            fpath = root_path / fname
+            if is_ignored(fpath.relative_to(base_root), ignore_patterns):
+                continue
             checked += 1
             try:
                 size = fpath.stat().st_size
@@ -99,14 +134,45 @@ def check_files(target: Path) -> tuple[list[str], int]:
     return issues, checked
 
 
+def check_subagent_ledgers(target: Path) -> list[str]:
+    """Fail if any root ledger file was modified in working tree or staging."""
+    issues: list[str] = []
+    for cmd in (["git", "-C", str(target), "diff", "--name-only"], ["git", "-C", str(target), "diff", "--cached", "--name-only"]):
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, check=False)
+        except OSError:
+            continue
+        if res.returncode != 0:
+            continue
+        for line in res.stdout.splitlines():
+            p = line.strip()
+            if Path(p).name in LEDGER_FILES:
+                issues.append(f"Subagent modified protected ledger: {p}")
+    return issues
+
+
 def main() -> int:
-    target = Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
+    parser = argparse.ArgumentParser(description="Deterministic project verification.")
+    parser.add_argument("target", nargs="?", default=".", help="Target directory to verify.")
+    parser.add_argument("--scope", default="", help="Optional relative subpath within target to scan.")
+    parser.add_argument("--subagent-check", action="store_true", help="Fail if Worker subagent modified root ledgers.")
+    args = parser.parse_args()
+
+    target = Path(args.target).resolve()
     if not target.is_dir():
         print(f"ERROR: Target directory does not exist: {target}")
         return 1
 
+    scan_root = (target / args.scope).resolve() if args.scope else target
+    if not scan_root.is_dir():
+        print(f"ERROR: Scope directory does not exist: {scan_root}")
+        return 1
+
     issues = check_staged_env_files(target)
-    file_issues, checked = check_files(target)
+    if args.subagent_check:
+        issues.extend(check_subagent_ledgers(target))
+    ignore_patterns = load_verifyignore(target)
+    file_issues, checked = check_files(scan_root, target, ignore_patterns)
     issues.extend(file_issues)
 
     if issues:
@@ -115,7 +181,7 @@ def main() -> int:
             print(f"  - {item}")
         return 1
 
-    print(f"PASSED: Checked {checked} file(s) in {target}; no staged .env, 0-byte, JSON, or HTML issues.")
+    print(f"PASSED: Checked {checked} file(s) in {scan_root}; no staged .env, 0-byte, JSON, or HTML issues.")
     return 0
 
 

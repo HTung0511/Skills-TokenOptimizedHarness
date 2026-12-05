@@ -7,6 +7,7 @@ description: Use when analyzing datasets, verifying experimental numbers, writin
 
 ## 1. Source Separation
 - Label all inputs immediately: `[MANDATORY SOURCE]`, `[IMPLEMENTATION REPO]`, `[REFERENCE]`.
+- Tag claims epistemically: `[VERIFIED]` (confirmed in local code/files/DB), `[REPORTED]` (external/third-party, unconfirmed locally), or `[UNVERIFIED]` (route into a local verification checklist instead of guessing).
 - Reconstruct state from raw sources after sandbox resets; never trust cached `/tmp` memory.
 - If a `[REFERENCE]` fails to load, proceed strictly with `[MANDATORY SOURCE]` and state `"Missing X, no inference made."`
 

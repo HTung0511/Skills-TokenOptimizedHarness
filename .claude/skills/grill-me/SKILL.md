@@ -5,13 +5,18 @@ description: Interview the user one question at a time about a decision, plan, o
 
 # Grill Me (One-Question-at-a-Time Interview)
 
-- Communicate in Vietnamese using `"mình"` / `"bạn"` unless the user requests otherwise.
+- Communicate in Vietnamese using `"mình"` / `"bạn"` unless requested otherwise.
 - Read `CLAUDE.md` / `AGENTS.md` and relevant files first so you never re-ask known facts.
-- Create `phong-van/YYYY-MM-DD-chu-de.md` (add time suffix if it already exists; never overwrite).
-- Write header (topic, date, goal, empty `Việc còn bỏ ngỏ` section), state the file path in 1 line, then ask Question 1.
-- **After every answer (mandatory before next question):**
-  - Append the question, confirmed decisions (keep exact phrasing when critical), and open items with potential owners.
-  - If a new answer supersedes an old one, update the summary and note the change while keeping the original record.
-  - If file write fails, report immediately and do not continue as if saved.
-- Never ask multiple questions at once; keep each question focused and concise.
-- When resolved, summarize key decisions in the file and confirm next steps.
+- **Pre-flight Reality Check:** In the first 1-2 questions, challenge unverified premises and flag risky assumptions needing a quick prototype/test before locking details.
+- **Interview & Logging:**
+  - Create `_archive/YYYY-MM-DD-<topic>.md` in English `kebab-case` (add time suffix if it already exists; never overwrite, never use Vietnamese folder/file names). Write header (topic, date, goal, empty `Việc còn bỏ ngỏ`), state the path in 1 line, then ask Question 1.
+  - Ask one focused question at a time. After every answer (mandatory before next question), append the Q&A, decisions, and open items; report immediately if file write fails.
+- **State Tags (`SPEC.md` & `GLOSSARY.md`):**
+  - Mark confirmed decisions as `[LOCKED]` and tentative/unverified items as `[ASSUMPTION]` (isolate in plan).
+  - Require every `SPEC.md` to include **`Invariants (MUST NOT CHANGE)`** (existing URLs, DB schemas, APIs, or rules that must remain intact) and **`Out-of-Scope (Explicitly Excluded)`** (rejected features/tasks to prevent scope creep).
+  - Update `GLOSSARY.md` (matching `templates/GLOSSARY.md`) when domain terms, tables, or core variables are finalized.
+- **Unlock Key Protocol:**
+  - Never silently alter `[LOCKED]` items.
+  - When the user requests changing a `[LOCKED]` item, list impacted files/tasks first and require the explicit key `UNLOCK: [Item] -> [New Value]` before updating `SPEC.md`, logging a 1-line changelog entry, and adjusting `TASKS.md`.
+- **Delta-Update Mode:** When requirements shift, preserve unaffected `[LOCKED]` items and re-interview only impacted sections.
+- When resolved, summarize key decisions and confirm next steps.

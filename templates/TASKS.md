@@ -9,8 +9,12 @@
 ## In Progress
 - [ ] [Active task currently being worked on]
 
-## Pending / Blockers
-- [ ] [Upcoming task or blocker requiring user input]
+## Waiting on External Input
+- [ ] [Specific question, asset, or decision needed from client, teammate, or instructor]
+
+## Local Verification / Pending Tasks
+- [ ] [Actionable task or verification checklist for AI/user locally]
 
 ## Key Technical Decisions
+- *(Note: Mark replaced or outdated decisions as `[SUPERSEDED by <new-ref>]` instead of deleting them.)*
 - **[Topic]:** [Decision made and brief rationale]

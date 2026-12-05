@@ -6,6 +6,7 @@ description: Use when building, modifying, debugging, or deploying websites and 
 # Web & Code Delivery Protocol
 
 ## 1. Pre-Code Safety
+- **Repo Map First:** Inspect directory tree and entry points/symbols before reading full source files in JS/Python/C++ projects.
 - Surface assumptions, inspect `git status`/branch/dependencies, and stop on conflicting requirements.
 - Touch only requested files; create a clean commit or backup before multi-file edits.
 - Never modify `.env` secrets, production DBs, or existing test assertions without explicit authorization.

@@ -1,28 +1,19 @@
 ---
 name: multi-job-orchestration
-description: Use only when explicitly requested for large, multi-file projects (>3 files) or high-risk workflows requiring isolated stages and roles (Curator, Planner, Executor, QA, Reporter).
+description: 4-Gate Coordinator-Subagent orchestration with Fast-Track bugfix bypass, context hygiene, file ownership locks, interface contracts, and Gate 4 convergence.
 ---
 
-# Multi-Job Orchestration Protocol
+# 1. Role, Fast-Track & Context Hygiene
+- **Coordinator Trigger:** Any human prompt lacking a `ROLE & TASK` header defaults to Coordinator AI. Only Coordinator updates `SPEC.md`, `TASKS.md`, `GLOSSARY.md`, and `WORKLOG.md`; subagents run in isolated sessions and never edit ledgers.
+- **Fast-Track Bypass:** Reproducible single-file bugfixes or micro-tasks skip `SPEC.md`; verify root cause in the target file, fix in a single session, and proceed directly to Gate 4.
+- **Context Hygiene (Gate 1 → 2):** Never split tasks while `SPEC.md` is incomplete. Once Gate 1 finishes, pass ONLY finalized `SPEC.md` and `GLOSSARY.md` to Gates 2–4—discard raw interview/audit chatter.
 
-Estimate scope upfront, split into atomic tasks, and execute strictly across 5 isolated stages:
+# 2. Gate 3 — Subagent Dispatch Packet
+- For multi-module build/review work, output a copy-pasteable prompt containing:
+  1. `ROLE & TASK`: Single focused objective.
+  2. `FILE OWNERSHIP & CONTRACT`: Exclusive writable file paths (forbid concurrent edits on the same file) + locked function signatures, DB schemas, or API contracts + `MUST NOT CHANGE` invariants. Workers ONLY edit assigned files and may run fast single-file syntax/lint checks (`File-Scoped Check`), but NEVER run global builds, package installs, or full test suites (Coordinator runs them once at Gate 4).
+  3. `RETURN CONTRACT`: Require a compact `SUBAGENT_LOG` (`Status`, `Files Changed`, `Summary`, `Risks/Blockers`).
 
-## Stage 1: Research & Curation
-- **Curator:** Label sources (`MANDATORY` vs `REFERENCE`) and rebuild clean workspace state.
-- Dismiss any temporary critic immediately after cross-checking; never spawn a third agent.
-
-## Stage 2: Planning
-- **Planner:** Pin exact branch/version, split scope into atomic tasks, and halt for user `"OK"`.
-- **Conflict Checker (separate session):** Cross-check `slides <-> report <-> artifacts` and present 2–3 options on discrepancies.
-- **Gate:** Never self-approve or execute without explicit user `"OK"`.
-
-## Stage 3: Execution
-- **Executor:** Implement approved scope only with minimal, maintainable diffs.
-- Never add unrequested scripts/audits or re-run heavy pipelines without permission; log `"Completed X, commit Y"` per task.
-
-## Stage 4: Verification
-- **QA:** Produce the 3-column audit table with explicit coverage metrics (content/logic first, UI second).
-- **Gate:** Run one bounded check pass, stop, and wait for user approval before Stage 5.
-
-## Stage 5: Reporting
-- **Reporter:** Deliver concise handover notes (changes, commit hash, checks run, pending items) and update `TASKS.md`.
+# 3. Handoff & Gate 4 (Convergence & Integration)
+- **Tier Handoff:** Zero-Connector Web outputs full code/diffs + `SUBAGENT_LOG`; Connected Cloud (e.g., Arena with GitHub/Drive) writes files to repo/Drive (never pushing `main` without `APPROVE:`) and returns `SUBAGENT_LOG` only.
+- **Gate 4 Check:** Before marking `TASKS.md` complete, compare combined `git diff` against `SPEC.md` intent (via Coordinator or a fresh-context Reviewer Subagent) and run the repo check script (`verify_project.py` or test suite, if present).
