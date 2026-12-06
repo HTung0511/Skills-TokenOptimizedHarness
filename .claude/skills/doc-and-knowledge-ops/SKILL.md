@@ -8,10 +8,12 @@ description: Manage project documentation, context, and knowledge updates using 
 - **Index-First & 4-Ledger Cap:**
   - Always inspect existing `README.md`, `SPEC.md`, `GLOSSARY.md`, `TASKS.md`, `WORKLOG.md`, and directory tree before creating new files.
   - Route `/grill-me` drafts and analysis outputs strictly into the 4 ledgers (`SPEC.md`, `TASKS.md`, `GLOSSARY.md`, `WORKLOG.md`) instead of creating new `.md` files.
+  - **Ad-Hoc User Docs:** Keep the 4-ledger cap at project root, but allow extra summaries/logs explicitly requested by the user and save them under `_archive/` by default.
   - Reference existing sections via relative Markdown links instead of duplicating content; never move or delete files without explicit user approval.
 - **Disposition (`_archive/`):** Move obsolete drafts or notes into `_archive/` using English `YYYY-MM-DD-<topic>.md` (`kebab-case`, ASCII lowercase) after milestones. Enforce a **60-line cap** on `WORKLOG.md`: when exceeded, move older entries into `_archive/worklog-YYYY-MM.md`.
 - **Supersede Stale Context & Epistemic Tags:**
   - Never leave conflicting versions or silently delete historical decisions; mark outdated entries in `SPEC.md` or `TASKS.md` as `[SUPERSEDED by <new-ref>]`.
+  - Update `[ASSUMPTION]` items in `SPEC.md` immediately when replaced during implementation; `GLOSSARY.md` may be skipped for tiny prototypes (< 5 files).
   - Tag audit/research claims as `[VERIFIED]` (confirmed in local code/files/DB), `[REPORTED]` (external/third-party, unconfirmed locally), or `[UNVERIFIED]` (route into a local verification checklist instead of guessing).
 - **Co-Authoring & Fresh Reader Check:**
   - Draft structured specs and reports section-by-section with user alignment.

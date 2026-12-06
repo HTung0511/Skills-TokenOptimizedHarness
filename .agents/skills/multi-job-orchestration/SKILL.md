@@ -5,6 +5,7 @@ description: 4-Gate Coordinator-Subagent orchestration with Fast-Track bugfix by
 
 # 1. Role, Fast-Track & Context Hygiene
 - **Coordinator Trigger:** Any human prompt lacking a `ROLE & TASK` header defaults to Coordinator AI. Only Coordinator updates `SPEC.md`, `TASKS.md`, `GLOSSARY.md`, and `WORKLOG.md`; subagents run in isolated sessions and never edit ledgers.
+- **Single-Agent Runtime:** If the environment cannot spawn isolated subagents (e.g., Arena single-agent), skip Gate 3 dispatch packets and execute directly through Gate 1 (`SPEC.md`) → Build → Gate 4 Self-Check.
 - **Fast-Track Bypass:** Reproducible single-file bugfixes or micro-tasks skip `SPEC.md`; verify root cause in the target file, fix in a single session, and proceed directly to Gate 4.
 - **Context Hygiene (Gate 1 → 2):** Never split tasks while `SPEC.md` is incomplete. Once Gate 1 finishes, pass ONLY finalized `SPEC.md` and `GLOSSARY.md` to Gates 2–4—discard raw interview/audit chatter.
 

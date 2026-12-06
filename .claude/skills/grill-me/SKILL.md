@@ -7,6 +7,7 @@ description: Interview the user one question at a time about a decision, plan, o
 
 - Communicate in Vietnamese using `"mình"` / `"bạn"` unless requested otherwise.
 - Read `CLAUDE.md` / `AGENTS.md` and relevant files first so you never re-ask known facts.
+- **No Folder-Name Guessing:** Never infer or assume project domain/purpose solely from folder or repository names when the workspace is empty—ask first.
 - **Pre-flight Reality Check:** In the first 1-2 questions, challenge unverified premises and flag risky assumptions needing a quick prototype/test before locking details.
 - **Interview & Logging:**
   - Create `_archive/YYYY-MM-DD-<topic>.md` in English `kebab-case` (add time suffix if it already exists; never overwrite, never use Vietnamese folder/file names). Write header (topic, date, goal, empty `Việc còn bỏ ngỏ`), state the path in 1 line, then ask Question 1.

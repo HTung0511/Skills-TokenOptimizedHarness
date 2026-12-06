@@ -32,17 +32,32 @@ TEXT_SKIP_EXTS = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".ico", ".z
 
 
 class BasicHTMLValidator(HTMLParser):
-    """Lightweight HTML tag balance checker."""
+    """Lightweight HTML tag balance and local asset reference collector."""
 
     def __init__(self) -> None:
         super().__init__()
         self.stack: list[str] = []
         self.errors: list[str] = []
+        self.asset_refs: list[str] = []
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         t = tag.lower()
         if t not in {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}:
             self.stack.append(t)
+        attr_map: dict[str, str] = {}
+        for attr, val in attrs:
+            key = attr.lower()
+            if val is not None:
+                attr_map[key] = val.strip()
+            if key in {"src", "href"} and val:
+                self.asset_refs.append(val.strip())
+        if t == "img":
+            src = attr_map.get("src", "")
+            if src and not any(tok in src for tok in ("${", "{{", "<%", "{")):
+                clean_src = src.split("?", 1)[0].split("#", 1)[0].lower()
+                if clean_src.endswith((".jpg", ".jpeg", ".png", ".webp")):
+                    if not (attr_map.get("width") and attr_map.get("height")):
+                        self.errors.append(f"Raster <img> missing width/height: {src}")
 
     def handle_endtag(self, tag: str) -> None:
         t = tag.lower()
@@ -116,6 +131,32 @@ def is_ignored(rel_path: Path, patterns: list[str]) -> bool:
     )
 
 
+def check_css_braces(text: str) -> str | None:
+    """Count { vs } in CSS ignoring comments and quoted strings."""
+    cleaned = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
+    cleaned = re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"", "", cleaned)
+    opens, closes = cleaned.count("{"), cleaned.count("}")
+    if opens != closes:
+        return f"Unbalanced CSS braces ({opens} '{{' vs {closes} '}}')"
+    return None
+
+
+def check_local_html_assets(refs: list[str], html_path: Path, base_root: Path) -> list[str]:
+    """Verify relative local src/href targets exist on disk."""
+    issues: list[str] = []
+    skip_prefixes = ("http://", "https://", "//", "data:", "mailto:", "tel:", "javascript:", "#")
+    for ref in refs:
+        if not ref or ref.lower().startswith(skip_prefixes):
+            continue
+        clean = ref.split("?", 1)[0].split("#", 1)[0].strip()
+        if not clean:
+            continue
+        resolved = (base_root / clean.lstrip("/")) if clean.startswith("/") else (html_path.parent / clean)
+        if not resolved.exists():
+            issues.append(f"Dead local asset '{ref}' in {html_path}")
+    return issues
+
+
 def check_files(scan_root: Path, base_root: Path, ignore_patterns: list[str]) -> tuple[list[str], int]:
     """Check for 0-byte files, invalid JSON, Python AST, HTML, and optional PHP syntax."""
     issues: list[str] = []
@@ -152,6 +193,13 @@ def check_files(scan_root: Path, base_root: Path, ignore_patterns: list[str]) ->
                 res = subprocess.run([php_bin, "-l", str(fpath)], capture_output=True, text=True, check=False)
                 if res.returncode != 0:
                     issues.append(f"PHP syntax error in {fpath}: {(res.stderr or res.stdout).strip()}")
+            elif suffix == ".css":
+                try:
+                    css_err = check_css_braces(fpath.read_text(encoding="utf-8"))
+                    if css_err:
+                        issues.append(f"{css_err} in {fpath}")
+                except (UnicodeDecodeError, OSError) as exc:
+                    issues.append(f"Invalid CSS in {fpath}: {exc}")
             elif suffix in {".html", ".htm"}:
                 try:
                     parser = BasicHTMLValidator()
@@ -159,6 +207,7 @@ def check_files(scan_root: Path, base_root: Path, ignore_patterns: list[str]) ->
                     parser.close()
                     if parser.errors:
                         issues.append(f"HTML syntax issue in {fpath}: {parser.errors[0]}")
+                    issues.extend(check_local_html_assets(parser.asset_refs, fpath, base_root))
                 except (UnicodeDecodeError, Exception) as exc:
                     issues.append(f"Invalid HTML in {fpath}: {exc}")
     return issues, checked

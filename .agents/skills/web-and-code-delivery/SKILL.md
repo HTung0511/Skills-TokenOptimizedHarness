@@ -19,6 +19,8 @@ description: Use when building, modifying, debugging, or deploying websites and 
 ## 3. Verification & Handover
 - Run `python .agents/skills/web-and-code-delivery/scripts/verify_project.py` (exit code `0`) and project lint/build/test commands before reporting completion.
 - Verify web UI layout on both desktop and mobile viewports (`build pass != browser tested`).
+- **Vietnamese Font & Headless Guard:** Put Vietnamese-capable primary fonts (`Be Vietnam Pro`, `Inter`, `system-ui`) before decorative ASCII fonts; serve previews with `Cache-Control: no-store`, `charset=utf-8`, and `?v=` cache-busting, verifying HTTP 200/MIME in headless Gate 4.
+- **Image & UI Edge-Case Guard:** Require explicit `width`/`height` on raster `<img>` tags and test UI data edge cases (e.g., cross-category filters like `unisex`, empty states).
 - Provide 3–5 bullet technical explanation after core code changes and update `TASKS.md` at major milestones.
 
 ## 4. Anti-Rationalization Table
