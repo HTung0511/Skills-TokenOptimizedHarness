@@ -11,6 +11,7 @@ description: Manage project documentation, context, and knowledge updates using 
   - **Ad-Hoc User Docs:** Keep the 4-ledger cap at project root, but allow extra summaries/logs explicitly requested by the user and save them under `_archive/` by default.
   - Reference existing sections via relative Markdown links instead of duplicating content; never move or delete files without explicit user approval.
 - **Disposition (`_archive/`):** Move obsolete drafts or notes into `_archive/` using English `YYYY-MM-DD-<topic>.md` (`kebab-case`, ASCII lowercase) after milestones. Enforce a **60-line cap** on `WORKLOG.md`: when exceeded, move older entries into `_archive/worklog-YYYY-MM.md`.
+- **WORKLOG Discipline:** Do NOT modify `WORKLOG.md` on pure Q&A, audit-only, or capability-probe turns; update `WORKLOG.md` only when code files change or `SPEC.md`/`TASKS.md` decisions lock.
 - **Supersede Stale Context & Epistemic Tags:**
   - Never leave conflicting versions or silently delete historical decisions; mark outdated entries in `SPEC.md` or `TASKS.md` as `[SUPERSEDED by <new-ref>]`.
   - Update `[ASSUMPTION]` items in `SPEC.md` immediately when replaced during implementation; `GLOSSARY.md` may be skipped for tiny prototypes (< 5 files).
