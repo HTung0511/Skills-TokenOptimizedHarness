@@ -8,7 +8,7 @@ description: Use when building, modifying, debugging, or deploying non-WordPress
 ## 1. Pre-Code Safety
 - **Repo Map First:** Inspect directory tree and entry points/symbols before reading full source files in JS/Python/C++ projects.
 - Surface assumptions, inspect `git status`/branch/dependencies, and stop on conflicting requirements.
-- Touch only requested files; create a clean commit or backup before multi-file edits.
+- Touch only requested files; ask the user for a clean commit or local backup (never auto-run `git add`/`commit`/`push`) before multi-file edits.
 - Never modify `.env` secrets, production DBs, or existing test assertions without explicit authorization.
 
 ## 2. Implementation Standards

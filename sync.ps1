@@ -8,10 +8,20 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $agentsFile = Join-Path $root "AGENTS.md"
 $agentsSkills = Join-Path $root ".agents\skills"
 $claudeSkills = Join-Path $root ".claude\skills"
+$archiveDir = Join-Path $root "_archive"
 $globalGeminiDir = Join-Path $env:USERPROFILE ".gemini"
 $globalSkillsDir = Join-Path $globalGeminiDir "config\skills"
 $globalClaudeDir = Join-Path $env:USERPROFILE ".claude"
 $globalClaudeSkillsDir = Join-Path $globalClaudeDir "skills"
+
+function Backup-IfDifferent {
+    param([string]$SourceFile, [string]$DestFile, [string]$BackupPrefix)
+    if ((Test-Path $DestFile) -and (Get-FileHash $SourceFile -Algorithm SHA256).Hash -ne (Get-FileHash $DestFile -Algorithm SHA256).Hash) {
+        New-Item -ItemType Directory -Path $archiveDir -Force | Out-Null
+        $stamp = Get-Date -Format "yyyy-MM-dd-HHmmss"
+        Copy-Item -Path $DestFile -Destination (Join-Path $archiveDir "$stamp-$BackupPrefix.md") -Force
+    }
+}
 
 if ($InitProject) {
     $templatesDir = Join-Path $root "templates"
@@ -25,7 +35,16 @@ if ($InitProject) {
     New-Item -ItemType Directory -Path $rulesDir -Force | Out-Null
     $ruleDst = Join-Path $rulesDir "project-rule.md"
     if (-not (Test-Path $ruleDst)) { Copy-Item -Path (Join-Path $templatesDir "project-rule.md") -Destination $ruleDst }
-    Write-Output "Initialized project ledgers and .agents\rules\project-rule.md in $InitProject (existing files preserved)"
+
+    $giDst = Join-Path $InitProject ".gitignore"
+    if (-not (Test-Path $giDst)) {
+        Set-Content -Path $giDst -Value "_archive/`r`nlogs/`r`n*.log`r`n.env`r`n.env.*`r`n!.env.example`r`n__pycache__/`r`n.claude/settings.local.json" -Encoding UTF8
+    }
+    $viDst = Join-Path $InitProject ".verifyignore"
+    if (-not (Test-Path $viDst)) {
+        Set-Content -Path $viDst -Value "wp-content/debug.log`r`nwp-content/cache/**`r`nwp-content/uploads/**`r`n*.log" -Encoding UTF8
+    }
+    Write-Output "Initialized project ledgers, rules, .gitignore, and .verifyignore in $InitProject (existing files preserved)"
     exit 0
 }
 
@@ -35,11 +54,16 @@ if (-not (Test-Path $agentsSkills)) { throw "Missing .agents\skills at $agentsSk
 $validSkills = @(Get-ChildItem -Path $agentsSkills -Directory | Select-Object -ExpandProperty Name)
 if (@($validSkills).Count -eq 0) { throw "No skill directories found in $agentsSkills; aborting sync." }
 
-# 1. Sync AGENTS.md -> ~/.gemini/GEMINI.md and ~/.claude/CLAUDE.md
+# 1. Backup if changed, then sync AGENTS.md -> ~/.gemini/GEMINI.md and ~/.claude/CLAUDE.md
 New-Item -ItemType Directory -Path $globalGeminiDir -Force | Out-Null
-Copy-Item -Path $agentsFile -Destination (Join-Path $globalGeminiDir "GEMINI.md") -Force
+$gemDest = Join-Path $globalGeminiDir "GEMINI.md"
+Backup-IfDifferent -SourceFile $agentsFile -DestFile $gemDest -BackupPrefix "gemini-global-backup"
+Copy-Item -Path $agentsFile -Destination $gemDest -Force
+
 New-Item -ItemType Directory -Path $globalClaudeDir -Force | Out-Null
-Copy-Item -Path $agentsFile -Destination (Join-Path $globalClaudeDir "CLAUDE.md") -Force
+$claudeDest = Join-Path $globalClaudeDir "CLAUDE.md"
+Backup-IfDifferent -SourceFile $agentsFile -DestFile $claudeDest -BackupPrefix "claude-global-backup"
+Copy-Item -Path $agentsFile -Destination $claudeDest -Force
 
 # 2. Sync .agents\skills\* (prune local .claude\skills\ always; prune globals only with -PruneGlobal)
 $targets = @(
@@ -62,5 +86,5 @@ foreach ($entry in $targets) {
     }
 }
 
-Write-Output "Synced AGENTS.md -> $globalGeminiDir\GEMINI.md and $globalClaudeDir\CLAUDE.md"
+Write-Output "Synced AGENTS.md -> $gemDest and $claudeDest"
 Write-Output "Synced .agents\skills -> $globalSkillsDir, $globalClaudeSkillsDir, and $claudeSkills (PruneGlobal=$($PruneGlobal.IsPresent))"

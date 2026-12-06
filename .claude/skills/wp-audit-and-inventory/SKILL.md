@@ -13,4 +13,4 @@ description: Use when triaging WordPress architecture, templates, plugins, and e
   - Map the active template hierarchy (`page.php`, `single.php`, `archive.php`, custom templates) for target URLs.
   - Inventory shortcodes, widgets, and blocks used on target pages.
   - Trace `wp_enqueue_script()` / `wp_enqueue_style()` handles and flag unused global CSS/JS loaded on pages that do not need them.
-- **Pre-Edit Output:** Produce a concise inventory table (Template, Builder/Blocks, Bloat/Unused Assets) before writing any code.
+- **Pre-Edit Output:** Produce a concise inventory table (Template, Builder/Blocks, Bloat/Unused Assets) before writing any code (**Fast-Track:** 1-file CSS/text fixes skip full inventory and verify Child Theme + enqueue order only).

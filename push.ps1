@@ -94,9 +94,22 @@ if ($statusRes.ExitCode -ne 0) {
 
 $hasChanges = ($statusRes.Output | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }).Count -gt 0
 if (-not $hasChanges) {
-    Write-Log -Step "STEP-2" -ExitCode "0" -Text "Nothing to commit — working tree clean" -Color "Green"
-    Start-Sleep -Seconds 2
-    exit 0
+    $aheadRes = Invoke-LoggedCommand -Step "STEP-2-AHEAD" -Command { git rev-list --count '@{u}..HEAD' }
+    $aheadCount = if ($aheadRes.ExitCode -eq 0 -and $aheadRes.Output) { [int]($aheadRes.Output | Select-Object -First 1) } else { 0 }
+    if ($aheadCount -gt 0) {
+        $branchRes = Invoke-LoggedCommand -Step "STEP-2-BRANCH" -Command { git branch --show-current }
+        $branch = if ($branchRes.ExitCode -eq 0 -and $branchRes.Output) { ($branchRes.Output | Select-Object -First 1).Trim() } else { "" }
+        if ([string]::IsNullOrWhiteSpace($branch)) {
+            Complete-Push -Success $false -Summary "Detached HEAD detected; aborting push." -Code 1
+        }
+        Write-Log -Step "STEP-2-PUSH" -ExitCode "-" -Text "Clean tree with $aheadCount unpushed commit(s); pushing to origin/$branch..." -Color "Cyan"
+        $pushRes = Invoke-LoggedCommand -Step "STEP-2-PUSH" -Command { git push origin $branch }
+        if ($pushRes.ExitCode -ne 0) {
+            Complete-Push -Success $false -Summary "Unpushed commit push to origin/$branch failed." -Code $pushRes.ExitCode
+        }
+        Complete-Push -Success $true -Summary "Pushed $aheadCount existing local commit(s) to origin/$branch." -Code 0
+    }
+    Complete-Push -Success $true -Summary "Nothing to commit — working tree clean." -Code 0
 }
 
 # Step 3 — Stage Before Verification
@@ -114,7 +127,10 @@ $checkRes = Invoke-LoggedCommand -Step "STEP-4" -Command {
 }
 if ($checkRes.ExitCode -ne 0) {
     Write-Log -Step "STEP-4" -ExitCode $checkRes.ExitCode -Text "Verification failed; unstaging with git reset..." -Color "Red"
-    Invoke-LoggedCommand -Step "STEP-4-RESET" -Command { git reset } | Out-Null
+    $resetRes = Invoke-LoggedCommand -Step "STEP-4-RESET" -Command { git reset }
+    if ($resetRes.ExitCode -ne 0) {
+        Complete-Push -Success $false -Summary "Step 4 failed AND git reset failed (check staged files manually)." -Code $resetRes.ExitCode
+    }
     Complete-Push -Success $false -Summary "Step 4 (Harness Self-Check) failed; changes unstaged." -Code $checkRes.ExitCode
 }
 Write-Log -Step "STEP-4" -ExitCode "0" -Text "Harness self-check passed." -Color "Green"
@@ -133,11 +149,9 @@ if ($branchRes.ExitCode -ne 0) {
     Write-Log -Step "STEP-5-BRANCH" -ExitCode $branchRes.ExitCode -Text "Failed to detect current branch (exit code $($branchRes.ExitCode))." -Color "Red"
     Complete-Push -Success $false -Summary "Step 5 (git branch --show-current) failed." -Code $branchRes.ExitCode
 }
-$branch = ($branchRes.Output | Select-Object -First 1)
+$branch = if ($branchRes.Output) { ($branchRes.Output | Select-Object -First 1).Trim() } else { "" }
 if ([string]::IsNullOrWhiteSpace($branch)) {
-    $branch = "main"
-} else {
-    $branch = $branch.Trim()
+    Complete-Push -Success $false -Summary "Detached HEAD detected after commit; aborting push." -Code 1
 }
 
 Write-Log -Step "STEP-5-PUSH" -ExitCode "-" -Text "Running git push origin $branch..." -Color "Cyan"

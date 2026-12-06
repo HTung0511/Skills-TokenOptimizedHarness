@@ -3,7 +3,7 @@ name: multi-job-orchestration
 description: Use when coordinating multi-file (>3) or high-risk changes across isolated roles. Do not use for trivial single-file edits or pure Q&A.
 ---
 
-# 1. Role, Fast-Track & Context Hygiene
+# 1. Role, Fast-Track & Context Hygiene (Gates: 1 Spec -> 2 Build -> 3 Dispatch -> 4 Converge)
 - **Coordinator Trigger:** Any human prompt lacking a `ROLE & TASK` header defaults to Coordinator AI. Only Coordinator updates `SPEC.md`, `TASKS.md`, `GLOSSARY.md`, and `WORKLOG.md`; subagents run in isolated sessions and never edit ledgers.
 - **Single-Agent Runtime:** If the environment cannot spawn isolated subagents (e.g., Arena single-agent), skip Gate 3 dispatch packets and execute directly through Gate 1 (`SPEC.md`) → Build → Gate 4 Self-Check.
 - **Fast-Track Bypass:** Reproducible non-core single-file bugfixes (excluding auth, DB, or checkout invariants) skip `SPEC.md`; verify root cause in the target file, fix in a single session, and proceed directly to Gate 4.
@@ -17,4 +17,4 @@ description: Use when coordinating multi-file (>3) or high-risk changes across i
 
 # 3. Handoff & Gate 4 (Convergence & Integration)
 - **Tier Handoff:** Zero-Connector Web outputs full code/diffs + `SUBAGENT_LOG`; Connected Cloud (e.g., Arena with GitHub/Drive) writes files to repo/Drive (never pushing `main` without `APPROVE:`) and returns `SUBAGENT_LOG` only.
-- **Gate 4 Check:** Before marking `TASKS.md` complete, compare combined `git diff` against `SPEC.md` intent (via Coordinator or a fresh-context Reviewer Subagent) and run `verify_project.py --subagent-check` (or the repo test suite, if present).
+- **Gate 4 Check:** Before marking `TASKS.md` complete, compare combined `git diff` against `SPEC.md` intent (Coordinator or fresh-context Reviewer) and run `verify_project.py --subagent-check --allow-ledgers SPEC.md,TASKS.md,GLOSSARY.md,WORKLOG.md` (skip `--subagent-check` in Single-Agent mode).
