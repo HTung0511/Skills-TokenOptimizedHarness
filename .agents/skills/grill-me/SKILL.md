@@ -1,6 +1,6 @@
 ---
 name: grill-me
-description: Interview the user one question at a time about a decision, plan, or idea, logging every answer immediately to a markdown file. Use when asked to "grill me", "phỏng vấn mình", or clarify a major decision before implementation.
+description: Use when asked to "grill me", "phỏng vấn mình", or clarify a major decision one question at a time. Do not use for casual chat or routine bugfixes.
 ---
 
 # Grill Me (One-Question-at-a-Time Interview)
@@ -10,7 +10,7 @@ description: Interview the user one question at a time about a decision, plan, o
 - **No Folder-Name Guessing:** Never infer or assume project domain/purpose solely from folder or repository names when the workspace is empty—ask first.
 - **Pre-flight Reality Check:** In the first 1-2 questions, challenge unverified premises and flag risky assumptions needing a quick prototype/test before locking details.
 - **Interview & Logging:**
-  - Create `_archive/YYYY-MM-DD-<topic>.md` in English `kebab-case` (add time suffix if it already exists; never overwrite, never use Vietnamese folder/file names). Write header (topic, date, goal, empty `Việc còn bỏ ngỏ`), state the path in 1 line, then ask Question 1.
+  - Keep raw Q&A transcripts in `_archive/YYYY-MM-DD-<topic>.md` in English `kebab-case` (or inline in chat when read-only/Tier 3; never overwrite). Write header (topic, date, goal, empty `Việc còn bỏ ngỏ`), state the path in 1 line, then ask Question 1; route only finalized decisions/task transitions into `SPEC.md`, `TASKS.md`, and `GLOSSARY.md`.
   - Ask one focused question at a time. After every answer (mandatory before next question), append the Q&A, decisions, and open items; report immediately if file write fails.
 - **State Tags (`SPEC.md` & `GLOSSARY.md`):**
   - Mark confirmed decisions as `[LOCKED]` and tentative/unverified items as `[ASSUMPTION]` (isolate in plan).

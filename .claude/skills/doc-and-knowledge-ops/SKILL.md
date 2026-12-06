@@ -1,13 +1,13 @@
 ---
 name: doc-and-knowledge-ops
-description: Manage project documentation, context, and knowledge updates using index-first linking, superseded-state tracking, section-by-section co-authoring, and post-milestone rule patches.
+description: Use when managing project docs, ledgers, or knowledge updates with index-first linking. Do not use for pure Q&A or capability-probe turns.
 ---
 
 # Doc & Knowledge Ops
 
 - **Index-First & 4-Ledger Cap:**
   - Always inspect existing `README.md`, `SPEC.md`, `GLOSSARY.md`, `TASKS.md`, `WORKLOG.md`, and directory tree before creating new files.
-  - Route `/grill-me` drafts and analysis outputs strictly into the 4 ledgers (`SPEC.md`, `TASKS.md`, `GLOSSARY.md`, `WORKLOG.md`) instead of creating new `.md` files.
+  - Keep raw `/grill-me` Q&A transcripts in `_archive/` (or inline in chat when read-only/Tier 3); route only finalized decisions and task transitions into the 4 root ledgers (`SPEC.md`, `TASKS.md`, `GLOSSARY.md`, `WORKLOG.md`).
   - **Ad-Hoc User Docs:** Keep the 4-ledger cap at project root, but allow extra summaries/logs explicitly requested by the user and save them under `_archive/` by default.
   - Reference existing sections via relative Markdown links instead of duplicating content; never move or delete files without explicit user approval.
 - **Disposition (`_archive/`):** Move obsolete drafts or notes into `_archive/` using English `YYYY-MM-DD-<topic>.md` (`kebab-case`, ASCII lowercase) after milestones. Enforce a **60-line cap** on `WORKLOG.md`: when exceeded, move older entries into `_archive/worklog-YYYY-MM.md`.

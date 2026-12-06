@@ -1,6 +1,6 @@
 ---
 name: wp-qa-testing
-description: Post-edit WordPress QA checklist for responsive breakpoints, browser console errors, Core Web Vitals impact, and project verification.
+description: Use after WordPress edits to verify responsive breakpoints, console/network health, and Core Web Vitals. Do not use for non-WordPress projects.
 ---
 
 # WP QA & Testing

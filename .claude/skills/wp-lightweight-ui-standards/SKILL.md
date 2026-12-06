@@ -1,6 +1,6 @@
 ---
 name: wp-lightweight-ui-standards
-description: Enforce lightweight, semantic HTML, modern native CSS, zero unnecessary jQuery/animation bloat, and clean child-theme asset enqueueing.
+description: Use when styling or building WordPress child-theme UI with semantic HTML and native CSS. Do not use for non-WordPress projects.
 ---
 
 # WP Lightweight UI Standards ("Beautiful Second")

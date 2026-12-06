@@ -1,5 +1,7 @@
 """Deterministic project verification script using Python stdlib only."""
 
+from __future__ import annotations
+
 import argparse
 import ast
 import fnmatch
@@ -16,15 +18,24 @@ SKIP_DIRS = {
     "wp-admin", "wp-includes", "vendor", ".claude", ".gemini",
 }
 LEDGER_FILES = {"SPEC.md", "TASKS.md", "GLOSSARY.md", "WORKLOG.md"}
+ZERO_BYTE_EXEMPT = {"__init__.py", ".gitkeep"}
+CODE_DEBUG_EXTS = {".php", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs"}
+RASTER_IMG_EXTS = (".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif")
+VOID_HTML_TAGS = {
+    "area", "base", "br", "col", "embed", "hr", "img", "input",
+    "link", "meta", "param", "source", "track", "wbr",
+}
 SECRET_PATTERNS = [
-    ("OpenAI/Stripe-style key", re.compile(r"sk-[A-Za-z0-9]{20,}")),
+    ("OpenAI/Anthropic/OpenRouter-style key", re.compile(r"sk-[A-Za-z0-9_\-]{20,}")),
+    ("Stripe secret key", re.compile(r"sk_(?:live|test)_[A-Za-z0-9]{20,}")),
     ("GitHub PAT", re.compile(r"ghp_[A-Za-z0-9]{20,}")),
+    ("GitHub fine-grained PAT", re.compile(r"github_pat_[A-Za-z0-9_]{20,}")),
     ("Google API key", re.compile(r"AIza[0-9A-Za-z\-_]{35}")),
     ("AWS Access Key", re.compile(r"AKIA[0-9A-Z]{16}")),
     ("Private Key block", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 ]
-LEFTOVER_PATTERNS = [
-    ("Git conflict marker", re.compile(r"^(?:<{7}(?:\s|$)|={7}$|>{7}(?:\s|$))")),
+CONFLICT_PATTERN = ("Git conflict marker", re.compile(r"^(?:<{7}(?:\s|$)|={7}$|>{7}(?:\s|$))"))
+CODE_LEFTOVER_PATTERNS = [
     ("PHP debug call", re.compile(r"\b(?:var_dump|print_r)\s*\(")),
     ("JS debugger statement", re.compile(r"\bdebugger\b")),
 ]
@@ -42,26 +53,27 @@ class BasicHTMLValidator(HTMLParser):
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         t = tag.lower()
-        if t not in {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}:
+        if t not in VOID_HTML_TAGS:
             self.stack.append(t)
         attr_map: dict[str, str] = {}
         for attr, val in attrs:
-            key = attr.lower()
             if val is not None:
-                attr_map[key] = val.strip()
-            if key in {"src", "href"} and val:
-                self.asset_refs.append(val.strip())
+                attr_map[attr.lower()] = val.strip()
+        if t in {"img", "script"} and attr_map.get("src"):
+            self.asset_refs.append(attr_map["src"])
+        elif t == "link" and attr_map.get("href"):
+            self.asset_refs.append(attr_map["href"])
         if t == "img":
             src = attr_map.get("src", "")
             if src and not any(tok in src for tok in ("${", "{{", "<%", "{")):
                 clean_src = src.split("?", 1)[0].split("#", 1)[0].lower()
-                if clean_src.endswith((".jpg", ".jpeg", ".png", ".webp")):
+                if clean_src.endswith(RASTER_IMG_EXTS):
                     if not (attr_map.get("width") and attr_map.get("height")):
                         self.errors.append(f"Raster <img> missing width/height: {src}")
 
     def handle_endtag(self, tag: str) -> None:
         t = tag.lower()
-        if t in {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}:
+        if t in VOID_HTML_TAGS:
             return
         if t not in self.stack:
             self.errors.append(f"Unexpected closing tag </{t}>")
@@ -71,56 +83,76 @@ class BasicHTMLValidator(HTMLParser):
         if self.stack and self.stack[-1] == t:
             self.stack.pop()
 
+    def close(self) -> None:
+        super().close()
+        if self.stack:
+            self.errors.append(f"Unclosed HTML tag(s) at EOF: {', '.join(f'<{t}>' for t in self.stack)}")
 
-def run_git(target: Path, args: list[str]) -> list[str]:
+
+def run_git(target: Path, args: list[str]) -> tuple[bool, list[str]]:
     try:
         res = subprocess.run(["git", "-C", str(target), *args], capture_output=True, text=True, check=False)
-        return res.stdout.splitlines() if res.returncode == 0 else []
+        if res.returncode == 0:
+            return True, res.stdout.splitlines()
+        return False, []
     except OSError:
-        return []
+        return False, []
 
 
-def check_staged_env_and_diff_guards(target: Path) -> list[str]:
+def scan_line_patterns(content: str, file_path: str) -> list[tuple[str, re.Pattern[str]]]:
+    patterns = SECRET_PATTERNS + [CONFLICT_PATTERN]
+    if Path(file_path).suffix.lower() in CODE_DEBUG_EXTS:
+        patterns = patterns + CODE_LEFTOVER_PATTERNS
+    return [pair for pair in patterns if pair[1].search(content)]
+
+
+def check_staged_env_and_diff_guards(target: Path) -> tuple[list[str], list[str]]:
     """Check staged .env files and scan diff '+' lines & untracked files for secrets/leftovers."""
     issues: list[str] = []
-    for line in run_git(target, ["diff", "--cached", "--name-only"]):
+    warnings: list[str] = []
+
+    ok, staged = run_git(target, ["diff", "--cached", "--name-only"])
+    if not ok:
+        warnings.append("WARN: git unavailable — diff/secret scan SKIPPED")
+        return issues, warnings
+
+    for line in staged:
         name = Path(line.strip()).name
         if name.startswith(".env") and name not in {".env.example", ".env.sample", ".env.template"}:
             issues.append(f"Staged secret file detected: {line.strip()}")
 
     self_name = Path(__file__).name
     for diff_args in (["diff", "-U0"], ["diff", "--cached", "-U0"]):
+        _, diff_lines = run_git(target, diff_args)
         cur_file = ""
-        for raw in run_git(target, diff_args):
+        for raw in diff_lines:
             if raw.startswith("+++ b/"):
                 cur_file = raw[6:].strip()
                 continue
             if not raw.startswith("+") or raw.startswith("+++") or Path(cur_file).name == self_name:
                 continue
-            content = raw[1:]
-            for label, pat in SECRET_PATTERNS + LEFTOVER_PATTERNS:
-                if pat.search(content):
-                    issues.append(f"{label} in diff ({cur_file})")
+            for label, _ in scan_line_patterns(raw[1:], cur_file):
+                issues.append(f"{label} in diff ({cur_file})")
 
-    for rel in run_git(target, ["ls-files", "--others", "--exclude-standard"]):
+    _, untracked = run_git(target, ["ls-files", "--others", "--exclude-standard"])
+    for rel in untracked:
         fpath = target / rel.strip()
         if not fpath.is_file() or fpath.name == self_name or fpath.suffix.lower() in TEXT_SKIP_EXTS:
             continue
         try:
             for idx, line in enumerate(fpath.read_text(encoding="utf-8", errors="ignore").splitlines(), 1):
-                for label, pat in SECRET_PATTERNS + LEFTOVER_PATTERNS:
-                    if pat.search(line):
-                        issues.append(f"{label} in untracked {rel.strip()}:{idx}")
+                for label, _ in scan_line_patterns(line, rel.strip()):
+                    issues.append(f"{label} in untracked {rel.strip()}:{idx}")
         except OSError:
             continue
-    return issues
+    return issues, warnings
 
 
 def load_verifyignore(root: Path) -> list[str]:
     ignore_file = root / ".verifyignore"
     if not ignore_file.is_file():
         return []
-    return [line.strip().rstrip("/") for line in ignore_file.read_text(encoding="utf-8").splitlines() if line.strip() and not line.strip().startswith("#")]
+    return [line.strip().rstrip("/") for line in ignore_file.read_text(encoding="utf-8-sig").splitlines() if line.strip() and not line.strip().startswith("#")]
 
 
 def is_ignored(rel_path: Path, patterns: list[str]) -> bool:
@@ -132,12 +164,19 @@ def is_ignored(rel_path: Path, patterns: list[str]) -> bool:
 
 
 def check_css_braces(text: str) -> str | None:
-    """Count { vs } in CSS ignoring comments and quoted strings."""
+    """Verify { and } depth order and balance in CSS ignoring comments and quoted strings."""
     cleaned = re.sub(r"/\*.*?\*/", "", text, flags=re.DOTALL)
     cleaned = re.sub(r"'(?:\\.|[^'\\])*'|\"(?:\\.|[^\"\\])*\"", "", cleaned)
-    opens, closes = cleaned.count("{"), cleaned.count("}")
-    if opens != closes:
-        return f"Unbalanced CSS braces ({opens} '{{' vs {closes} '}}')"
+    depth = 0
+    for ch in cleaned:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth < 0:
+                return "Unbalanced CSS braces (unexpected '}' before '{')"
+    if depth != 0:
+        return f"Unbalanced CSS braces ({depth} unclosed '{{')"
     return None
 
 
@@ -158,7 +197,7 @@ def check_local_html_assets(refs: list[str], html_path: Path, base_root: Path) -
 
 
 def check_files(scan_root: Path, base_root: Path, ignore_patterns: list[str]) -> tuple[list[str], int]:
-    """Check for 0-byte files, invalid JSON, Python AST, HTML, and optional PHP syntax."""
+    """Check for 0-byte files, invalid JSON, Python AST, CSS, HTML, and optional PHP syntax."""
     issues: list[str] = []
     checked = 0
     php_bin = shutil.which("php")
@@ -171,7 +210,7 @@ def check_files(scan_root: Path, base_root: Path, ignore_patterns: list[str]) ->
                 continue
             checked += 1
             try:
-                if fpath.stat().st_size == 0:
+                if fpath.stat().st_size == 0 and fname not in ZERO_BYTE_EXEMPT:
                     issues.append(f"Empty file (0 bytes): {fpath}")
                     continue
             except OSError as exc:
@@ -181,12 +220,12 @@ def check_files(scan_root: Path, base_root: Path, ignore_patterns: list[str]) ->
             suffix = fpath.suffix.lower()
             if suffix == ".json":
                 try:
-                    json.loads(fpath.read_text(encoding="utf-8"))
+                    json.loads(fpath.read_text(encoding="utf-8-sig"))
                 except (UnicodeDecodeError, json.JSONDecodeError) as exc:
                     issues.append(f"Invalid JSON in {fpath}: {exc}")
             elif suffix == ".py":
                 try:
-                    ast.parse(fpath.read_text(encoding="utf-8"), filename=str(fpath))
+                    ast.parse(fpath.read_text(encoding="utf-8-sig"), filename=str(fpath))
                 except (UnicodeDecodeError, SyntaxError) as exc:
                     issues.append(f"Invalid Python syntax in {fpath}: {exc}")
             elif suffix == ".php" and php_bin:
@@ -216,9 +255,10 @@ def check_files(scan_root: Path, base_root: Path, ignore_patterns: list[str]) ->
 def check_subagent_ledgers(target: Path) -> list[str]:
     issues: list[str] = []
     for cmd in (["diff", "--name-only"], ["diff", "--cached", "--name-only"], ["ls-files", "--others", "--exclude-standard"]):
-        for line in run_git(target, cmd):
-            if Path(line.strip()).name in LEDGER_FILES:
-                issues.append(f"Subagent modified/created protected ledger: {line.strip()}")
+        _, lines = run_git(target, cmd)
+        for line in lines:
+            if line.strip() in LEDGER_FILES:
+                issues.append(f"Subagent modified/created protected root ledger: {line.strip()}")
     return issues
 
 
@@ -294,7 +334,9 @@ def main() -> int:
         print(f"ERROR: Scope directory does not exist: {scan_root}")
         return 1
 
-    issues = check_staged_env_and_diff_guards(target)
+    issues, warnings = check_staged_env_and_diff_guards(target)
+    for w in warnings:
+        print(w)
     if args.subagent_check:
         issues.extend(check_subagent_ledgers(target))
     if args.self_check or ((target / "AGENTS.md").is_file() and (target / ".agents" / "skills").is_dir()):
@@ -307,7 +349,7 @@ def main() -> int:
         for item in issues:
             print(f"  - {item}")
         return 1
-    print(f"PASSED: Checked {checked} file(s) in {scan_root}; no secret, leftover, 0-byte, JSON, Python/PHP, or HTML issues.")
+    print(f"PASSED: Checked {checked} file(s) in {scan_root}; no secret, leftover, 0-byte, JSON, Python/PHP, CSS, or HTML issues.")
     return 0
 
 

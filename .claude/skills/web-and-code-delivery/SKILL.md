@@ -1,6 +1,6 @@
 ---
 name: web-and-code-delivery
-description: Use when building, modifying, debugging, or deploying websites and software applications. Enforce concrete coding standards, automated checks, and UI verification.
+description: Use when building, modifying, debugging, or deploying non-WordPress web apps and software. Do not use for WordPress/WooCommerce — delegate to wp-* pack.
 ---
 
 # Web & Code Delivery Protocol
@@ -17,7 +17,7 @@ description: Use when building, modifying, debugging, or deploying websites and 
 - Do not install new third-party packages without user approval.
 
 ## 3. Verification & Handover
-- Run `python .agents/skills/web-and-code-delivery/scripts/verify_project.py` (exit code `0`) and project lint/build/test commands before reporting completion.
+- **Role-Aware Verification:** `Coordinator` runs `python .agents/skills/web-and-code-delivery/scripts/verify_project.py` (fallback: `~/.claude/skills/web-and-code-delivery/scripts/verify_project.py`, or report `verify: SKIPPED (<reason>)` if unavailable/read-only) + global lint/build/test (exit `0`); `Workers` run file-scoped checks only.
 - Verify web UI layout on both desktop and mobile viewports (`build pass != browser tested`).
 - **Vietnamese Font & Headless Guard:** Put Vietnamese-capable primary fonts (`Be Vietnam Pro`, `Inter`, `system-ui`) before decorative ASCII fonts; serve previews with `Cache-Control: no-store`, `charset=utf-8`, and `?v=` cache-busting, verifying HTTP 200/MIME in headless Gate 4.
 - **Image & UI Edge-Case Guard:** Require explicit `width`/`height` on raster `<img>` tags and test UI data edge cases (e.g., cross-category filters like `unisex`, empty states).

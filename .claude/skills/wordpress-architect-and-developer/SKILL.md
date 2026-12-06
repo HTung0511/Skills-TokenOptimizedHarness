@@ -1,6 +1,6 @@
 ---
 name: wordpress-architect-and-developer
-description: Senior WordPress & WooCommerce specialist for codebase comprehension, debugging, performance optimization, and standards-compliant development.
+description: Use when building, debugging, or maintaining WordPress and WooCommerce themes or plugins. Do not use for non-WordPress web apps.
 ---
 
 # 1. Pre-Edit Comprehension (Mandatory)

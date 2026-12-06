@@ -1,6 +1,6 @@
 ---
 name: environment-and-connector-ops
-description: Capability, runtime, and egress probe (Local Full/Read-Only, Cloud Connected/Isolated, Zero-Tool Web, Browser UI) to enforce safe I/O and cross-tier ledger hygiene.
+description: Use at session start to probe tools, runtimes, egress, and tier guardrails. Do not use as a substitute for project coding or WordPress skills.
 ---
 
 # 1. Capability, Runtime & Egress Probe (Run Silently at Session Start)

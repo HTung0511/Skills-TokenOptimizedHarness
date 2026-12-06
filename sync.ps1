@@ -1,5 +1,6 @@
 param(
-    [string]$InitProject = ""
+    [string]$InitProject = "",
+    [switch]$PruneGlobal
 )
 
 $ErrorActionPreference = "Stop"
@@ -7,9 +8,9 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $agentsFile = Join-Path $root "AGENTS.md"
 $agentsSkills = Join-Path $root ".agents\skills"
 $claudeSkills = Join-Path $root ".claude\skills"
-$globalGeminiDir = "C:\Users\Admin\.gemini"
+$globalGeminiDir = Join-Path $env:USERPROFILE ".gemini"
 $globalSkillsDir = Join-Path $globalGeminiDir "config\skills"
-$globalClaudeDir = "C:\Users\Admin\.claude"
+$globalClaudeDir = Join-Path $env:USERPROFILE ".claude"
 $globalClaudeSkillsDir = Join-Path $globalClaudeDir "skills"
 
 if ($InitProject) {
@@ -31,18 +32,28 @@ if ($InitProject) {
 if (-not (Test-Path $agentsFile)) { throw "Missing AGENTS.md at $agentsFile" }
 if (-not (Test-Path $agentsSkills)) { throw "Missing .agents\skills at $agentsSkills" }
 
-# 1. Sync AGENTS.md -> C:\Users\Admin\.gemini\GEMINI.md and C:\Users\Admin\.claude\CLAUDE.md
+$validSkills = @(Get-ChildItem -Path $agentsSkills -Directory | Select-Object -ExpandProperty Name)
+if (@($validSkills).Count -eq 0) { throw "No skill directories found in $agentsSkills; aborting sync." }
+
+# 1. Sync AGENTS.md -> ~/.gemini/GEMINI.md and ~/.claude/CLAUDE.md
 New-Item -ItemType Directory -Path $globalGeminiDir -Force | Out-Null
 Copy-Item -Path $agentsFile -Destination (Join-Path $globalGeminiDir "GEMINI.md") -Force
 New-Item -ItemType Directory -Path $globalClaudeDir -Force | Out-Null
 Copy-Item -Path $agentsFile -Destination (Join-Path $globalClaudeDir "CLAUDE.md") -Force
 
-# 2. Sync .agents\skills\* and prune orphans in global/local skill targets
-$validSkills = Get-ChildItem -Path $agentsSkills -Directory | Select-Object -ExpandProperty Name
-foreach ($targetSkills in @($globalSkillsDir, $globalClaudeSkillsDir, $claudeSkills)) {
+# 2. Sync .agents\skills\* (prune local .claude\skills\ always; prune globals only with -PruneGlobal)
+$targets = @(
+    @{ Path = $globalSkillsDir; Prune = [bool]$PruneGlobal },
+    @{ Path = $globalClaudeSkillsDir; Prune = [bool]$PruneGlobal },
+    @{ Path = $claudeSkills; Prune = $true }
+)
+foreach ($entry in $targets) {
+    $targetSkills = $entry.Path
     New-Item -ItemType Directory -Path $targetSkills -Force | Out-Null
-    Get-ChildItem -Path $targetSkills -Directory | Where-Object { $validSkills -notcontains $_.Name } | ForEach-Object {
-        Remove-Item -Path $_.FullName -Recurse -Force
+    if ($entry.Prune) {
+        Get-ChildItem -Path $targetSkills -Directory | Where-Object { $validSkills -notcontains $_.Name } | ForEach-Object {
+            Remove-Item -Path $_.FullName -Recurse -Force
+        }
     }
     Get-ChildItem -Path $agentsSkills -Directory | ForEach-Object {
         $dest = Join-Path $targetSkills $_.Name
@@ -52,4 +63,4 @@ foreach ($targetSkills in @($globalSkillsDir, $globalClaudeSkillsDir, $claudeSki
 }
 
 Write-Output "Synced AGENTS.md -> $globalGeminiDir\GEMINI.md and $globalClaudeDir\CLAUDE.md"
-Write-Output "Synced .agents\skills -> $globalSkillsDir, $globalClaudeSkillsDir, and $claudeSkills"
+Write-Output "Synced .agents\skills -> $globalSkillsDir, $globalClaudeSkillsDir, and $claudeSkills (PruneGlobal=$($PruneGlobal.IsPresent))"

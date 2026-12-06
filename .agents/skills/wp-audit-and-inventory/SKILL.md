@@ -1,6 +1,6 @@
 ---
 name: wp-audit-and-inventory
-description: Triage WordPress architecture and inventory per-page templates, plugins, shortcodes, widgets, and enqueued CSS/JS assets to flag bloat before editing.
+description: Use when triaging WordPress architecture, templates, plugins, and enqueued assets before editing. Do not use for non-WordPress sites.
 ---
 
 # WP Audit & Inventory

@@ -6,7 +6,8 @@ Lightweight, token-optimized Multi-Agent Harness for **Local IDEs** (Antigravity
 
 - `AGENTS.md` (`<= 45` lines) — **Single Source of Truth** enforcing Capability-Flag Runtime Probe, Fast-Track single-file bugfix bypass, 4-Gate Coordinator workflow (Context → Build → Routing → Convergence), 4-Ledger Cap, English `kebab-case` naming, and Loop Breaker.
 - `GEMINI.md` / `CLAUDE.md` — Minimal entrypoints pointing to `AGENTS.md` and skill directories.
-- `sync.ps1` — Syncs `AGENTS.md` and `.agents/skills/` to local `.claude/skills/` and global `C:\Users\Admin\.gemini\` & `C:\Users\Admin\.claude\`, with automatic orphan skill pruning.
+- `sync.ps1` — Syncs `AGENTS.md` and `.agents/skills/` to local `.claude/skills/` and global `%USERPROFILE%\.gemini\` & `%USERPROFILE%\.claude\` (prunes local orphans by default; pass `-PruneGlobal` to prune global skill folders).
+- `push.ps1` / `push.bat` — Manual user-invoked sync, stage, `verify_project.py --self-check` gate, audit-trail commit, and push utility (logs to `logs/push.log`).
 - `templates/` — Standardized project starters: `SPEC.md`, `TASKS.md`, `GLOSSARY.md`, `WORKLOG.md`, and `project-rule.md`.
 - `.agents/rules/project-rule.md` — Active workspace guardrails for maintaining this harness repo.
 - `.agents/skills/` (11 compressed skills, `< 35` lines each, mirrored to `.claude/skills/`):

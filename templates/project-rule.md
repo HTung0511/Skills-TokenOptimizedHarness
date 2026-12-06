@@ -15,4 +15,4 @@
 ## 3. Audit Trail & Chuẩn bàn giao
 - **Anti-Rubber-Stamping:** Thay đổi `> 2` file, xóa file hoặc sửa logic cốt lõi cần `APPROVE: [action]`.
 - **Mandatory Commit Trailers:** `User-Request:`, `Approved-Plan:`, `User-Approval:`.
-- **Spec & Glossary:** Dự án mới chưa rõ → chốt `SPEC.md` & `GLOSSARY.md`; khi dùng `/goal`, kèm 1–2 ví dụ input/output mẫu; sau sửa cốt lõi, giải thích 3–5 gạch đầu dòng.
+- **Spec & Glossary:** Dự án mới chưa rõ → phỏng vấn `/grill-me` và chốt `SPEC.md` & `GLOSSARY.md` (kèm 1–2 ví dụ input/output mẫu); sau sửa cốt lõi, giải thích 3–5 gạch đầu dòng.
