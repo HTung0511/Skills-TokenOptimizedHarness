@@ -19,7 +19,7 @@
 - **Teaching Mode (`/teach` / `/wait-what`):** Khi người dùng hỏi *"tại sao"* hoặc muốn hiểu bản chất, dừng viết code và giải thích từng bước thuật toán, cấu trúc dữ liệu hoặc nguyên nhân gốc bằng ngôn ngữ dễ hiểu.
 - **Đọc cấu hình & Skill Path:** Đọc `.agents/rules/project-rule.md` và `package.json`/`requirements.txt` trước; nếu agent không tự nạp skill, đọc `.agents/skills/<name>/SKILL.md` (fallback global: `~/.claude/skills/<name>/SKILL.md` hoặc `~/.gemini/config/skills/<name>/SKILL.md`):
   - Môi trường & Tài liệu: `environment-and-connector-ops`, `doc-and-knowledge-ops`, `remove-ai-tells` (biên tập/viết văn bản ngắn gọn, tự nhiên, dễ đọc).
-  - Nghiên cứu, Code & Điều phối: `research-and-defense`, `web-and-code-delivery`, `grill-me`, `multi-job-orchestration`.
+  - Nghiên cứu, Code & Bảo mật: `research-and-defense`, `web-and-code-delivery`, `security-audit-guard`, `grill-me`, `multi-job-orchestration`.
   - UI & Thiết kế Giao diện: `frontend-ui-design` (kết hợp `web-and-code-delivery` hoặc `wp-lightweight-ui-standards`).
   - Active Pack (none): Chỉ nạp 8 Core Skills.
 
