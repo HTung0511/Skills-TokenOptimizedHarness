@@ -127,8 +127,30 @@ if ($TargetDir) {
     if (-not (Test-Path $ruleDst)) { Copy-Item -Path (Join-Path $templatesDir "project-rule.md") -Destination $ruleDst }
 
     $giDst = Join-Path $TargetDir ".gitignore"
-    if (-not (Test-Path $giDst) -and (Test-Path (Join-Path $root ".gitignore"))) {
-        Copy-Item -Path (Join-Path $root ".gitignore") -Destination $giDst
+    if (-not (Test-Path $giDst)) {
+        $targetGitignore = @"
+# AI Harness & Local Agent Config
+.agents/
+.claude/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+SPEC.md
+TASKS.md
+GLOSSARY.md
+WORKLOG.md
+_archive/
+
+# Logs, local IDE settings & secrets
+logs/
+*.log
+.claude/settings.local.json
+.env
+.env.*
+!.env.example
+__pycache__/
+"@
+        [System.IO.File]::WriteAllText($giDst, $targetGitignore.TrimStart(), $utf8NoBom)
     }
 
     foreach ($ledger in @("SPEC.md", "TASKS.md", "GLOSSARY.md", "WORKLOG.md")) {
