@@ -1,24 +1,23 @@
 ---
 name: db-drizzle-realtime
-description: Use when designing Drizzle ORM schemas, Turso/libSQL migrations, or realtime channel subscriptions with Optimistic UI. Do not use for WordPress/MySQL or static sites.
+description: Use when designing Drizzle ORM schemas (Turso/libSQL or PostgreSQL), migrations, or realtime subscriptions with Optimistic UI. Do not use for WordPress/MySQL or static sites.
 ---
 
-# Drizzle ORM, Turso & Realtime
+# Drizzle ORM, Turso/Postgres & Realtime
 
-## 1. Schema & Migrations (`@libsql/client/web`)
-- Define all tables in `src/db/schema.ts` using Drizzle ORM (`sqliteTable`) with explicit primary keys.
-- Use `drizzle-kit` (`generate` / `migrate`) for schema changes; never edit production DBs manually.
+## 1. Schema & Migrations
+- Define tables in `src/db/schema.ts` using Drizzle ORM (`sqliteTable` for `@libsql/client/web` Turso or `pgTable` for PostgreSQL) with explicit primary keys.
+- Use `drizzle-kit generate` and `drizzle-kit migrate` for schema changes; never edit production DBs manually.
 - Enforce explicit foreign keys (`references(() => ..., { onDelete: 'cascade' })`) on relational tables.
 
-## 2. Required Indexes (`tasks`, `messages`, `attachments`)
+## 2. Required Indexes & Pagination
 - `tasks`: add composite indexes on `(projectId, status)` and `(assigneeId, updatedAt)`.
-- `messages`: add composite index on `(channelId, createdAt)` for paginated timeline queries.
-- `attachments`: add index on `(entityType, entityId)` and `(uploaderId, createdAt)`.
+- `messages`: add composite index on `(channelId, createdAt)` and use cursor-based pagination for timeline queries.
+- `attachments`: add indexes on `(entityType, entityId)` and `(uploaderId, createdAt)`.
 
 ## 3. Realtime & Optimistic UI
-- Subscribe to realtime channels inside `useEffect` and always return a cleanup/unsubscribe function.
-- Apply Optimistic UI updates immediately on user action, keyed by temporary client ID.
-- On server/network error, roll back the optimistic state cleanly and surface a clear toast/error.
+- Scope realtime subscriptions to active room/channel IDs inside `useEffect` and always return a cleanup/unsubscribe function.
+- Apply Optimistic UI updates immediately keyed by `tempId`, then reconcile with server record or roll back cleanly on error.
 
 ## 4. Verification
 - Run `npx tsc --noEmit` and verify migration SQL + `verify_project.py` before reporting done.
