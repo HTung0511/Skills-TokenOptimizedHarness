@@ -16,9 +16,11 @@ from pathlib import Path
 SKIP_DIRS = {
     ".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build",
     "wp-admin", "wp-includes", "vendor", ".claude", ".gemini",
+    ".next", ".open-next", ".wrangler", ".turbo", ".vercel", "out", "coverage", "_archive",
 }
 SKIP_REL_PREFIXES = ("wp-content/uploads", "wp-content/cache", "wp-content/upgrade", "src/components/ui", "drizzle")
 LEDGER_FILES = {"SPEC.md", "TASKS.md", "GLOSSARY.md", "WORKLOG.md"}
+PROTECTED_SUBAGENT_FILES = LEDGER_FILES | {"AGENTS.md", "CLAUDE.md", "GEMINI.md"}
 STANDARD_ROOT_DOCS = LEDGER_FILES | {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md"}
 ZERO_BYTE_EXEMPT = {"__init__.py", ".gitkeep"}
 CODE_DEBUG_EXTS = {".php", ".js", ".ts", ".jsx", ".tsx", ".mjs", ".cjs"}
@@ -46,6 +48,9 @@ SECRET_PATTERNS = [
     ("Google API key", re.compile(r"AIza[0-9A-Za-z\-_]{35}")),
     ("AWS Access Key", re.compile(r"AKIA[0-9A-Z]{16}")),
     ("Hardcoded R2/AWS/Turso secret", re.compile(r"(?:R2_SECRET_ACCESS_KEY|AWS_SECRET_ACCESS_KEY|TURSO_AUTH_TOKEN|DATABASE_AUTH_TOKEN)\s*[:=]\s*[\"'][A-Za-z0-9/+=._-]{16,}[\"']")),
+    ("Unquoted Cloudflare/Turso/R2 secret", re.compile(r"(?:CLOUDFLARE_API_TOKEN|TURSO_AUTH_TOKEN|R2_SECRET_ACCESS_KEY)\s*=\s*[A-Za-z0-9/+=._-]{16,}")),
+    ("DB URL with embedded password", re.compile(r"(?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\+srv)?|libsql|redis)://[^:\s/]+:[^@\s]{4,}@")),
+    ("JWT token literal", re.compile(r"\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b")),
     ("WP DB_PASSWORD/Salt literal", re.compile(r"define\(\s*['\"](?:DB_PASSWORD|AUTH_KEY|SECURE_AUTH_KEY|LOGGED_IN_KEY|NONCE_KEY|AUTH_SALT|SECURE_AUTH_SALT|LOGGED_IN_SALT|NONCE_SALT)['\"]\s*,\s*['\"][^'\"]{8,}['\"]")),
     ("Private Key block", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 ]
@@ -136,25 +141,31 @@ def run_git(target: Path, args: list[str]) -> tuple[bool, list[str]]:
 
 
 def scan_line_patterns(content: str, file_path: str) -> list[tuple[str, re.Pattern[str]]]:
-    patterns = SECRET_PATTERNS + [CONFLICT_PATTERN]
+    matches = [pair for pair in (SECRET_PATTERNS + [CONFLICT_PATTERN]) if pair[1].search(content)]
     if Path(file_path).suffix.lower() in CODE_DEBUG_EXTS:
-        patterns = patterns + CODE_LEFTOVER_PATTERNS
-    return [pair for pair in patterns if pair[1].search(content)]
+        stripped = re.sub(r"//.*$|/\*.*?\*/", "", content)
+        matches.extend(pair for pair in CODE_LEFTOVER_PATTERNS if pair[1].search(stripped))
+    return matches
 
 
-def check_staged_env_and_diff_guards(target: Path) -> tuple[list[str], list[str]]:
-    """Check staged .env/wp-config.php files and scan diff '+' lines & untracked files."""
+def check_staged_env_and_diff_guards(target: Path) -> tuple[list[str], list[str], bool]:
+    """Check staged secret files and scan diff '+' lines & untracked files."""
     issues: list[str] = []
     warnings: list[str] = []
 
     ok, staged = run_git(target, ["diff", "--relative", "--cached", "--name-only"])
     if not ok:
         warnings.append("WARN: git unavailable — diff/secret scan SKIPPED")
-        return issues, warnings
+        return issues, warnings, False, True
 
     for line in staged:
         name = Path(line.strip()).name
-        if (name.startswith(".env") and name not in {".env.example", ".env.sample", ".env.template"}) or name == "wp-config.php":
+        if (
+            (name.startswith(".env") and name not in {".env.example", ".env.sample", ".env.template"})
+            or name.startswith(".dev.vars")
+            or name.endswith((".pem", ".key"))
+            or name == "wp-config.php"
+        ):
             issues.append(f"Staged secret/config file detected: {line.strip()}")
 
     self_name = Path(__file__).name
@@ -181,7 +192,7 @@ def check_staged_env_and_diff_guards(target: Path) -> tuple[list[str], list[str]
                     issues.append(f"{label} in untracked {rel.strip()}:{idx}")
         except OSError:
             continue
-    return issues, warnings
+    return issues, warnings, False
 
 
 def load_verifyignore(root: Path) -> list[str]:
@@ -285,10 +296,11 @@ def check_files(scan_root: Path, base_root: Path, ignore_patterns: list[str]) ->
 
             suffix = fpath.suffix.lower()
             if suffix == ".json":
-                try:
-                    json.loads(fpath.read_text(encoding="utf-8-sig"))
-                except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-                    issues.append(f"Invalid JSON in {fpath}: {exc}")
+                if not (fname.startswith(("tsconfig", "jsconfig")) or fname == "wrangler.jsonc"):
+                    try:
+                        json.loads(fpath.read_text(encoding="utf-8-sig"))
+                    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                        issues.append(f"Invalid JSON in {fpath}: {exc}")
             elif suffix == ".py":
                 try:
                     ast.parse(fpath.read_text(encoding="utf-8-sig"), filename=str(fpath))
@@ -326,13 +338,41 @@ def check_subagent_ledgers(target: Path, allowed: set[str]) -> list[str]:
     if not ok or not wt or wt[0].strip().lower() != "true":
         return ["Subagent ledger check failed: target is not inside a git work tree."]
     issues: list[str] = []
-    protected = LEDGER_FILES - allowed
+    protected = PROTECTED_SUBAGENT_FILES - allowed
     for cmd in (["diff", "--relative", "--name-only"], ["diff", "--relative", "--cached", "--name-only"], ["ls-files", "--others", "--exclude-standard"]):
         _, lines = run_git(target, cmd)
         for line in lines:
             rel = line.strip()
             if rel in protected:
-                issues.append(f"Subagent modified/created protected root ledger: {rel}")
+                issues.append(f"Subagent modified/created protected root ledger/entrypoint: {rel}")
+    return issues
+
+
+def validate_skill_md(skill_md: Path, expected_name: str, target: Path) -> list[str]:
+    issues: list[str] = []
+    raw_bytes = skill_md.read_bytes()
+    text = raw_bytes.decode("utf-8-sig", errors="replace")
+    s_lines = text.splitlines()
+    if len(s_lines) >= 35:
+        issues.append(f"{skill_md} must be < 35 lines ({len(s_lines)} lines)")
+    if len(raw_bytes) > 3000:
+        issues.append(f"{skill_md} exceeds 3000 bytes ({len(raw_bytes)} bytes)")
+    fm = re.match(r"^---\s*\n(.*?)\n---", text, re.DOTALL)
+    if not fm:
+        issues.append(f"Missing YAML frontmatter in {skill_md}")
+    else:
+        meta = {}
+        for row in fm.group(1).splitlines():
+            if ":" in row:
+                k, v = row.split(":", 1)
+                meta[k.strip()] = v.strip()
+        if meta.get("name") != expected_name or not re.fullmatch(r"[a-z0-9-]+", meta.get("name", "")):
+            issues.append(f"Frontmatter name mismatch in {skill_md}: {meta.get('name')!r} != {expected_name!r}")
+        if not meta.get("description"):
+            issues.append(f"Empty frontmatter description in {skill_md}")
+    for ref in re.compile(r"`((?:scripts|templates)/[A-Za-z0-9_.\-/]+)`").findall(text):
+        if not ((skill_md.parent / ref).exists() or (target / ref).exists()):
+            issues.append(f"Dead reference `{ref}` in {skill_md}")
     return issues
 
 
@@ -345,11 +385,17 @@ def check_self_harness(target: Path) -> tuple[list[str], list[str]]:
         issues.append(f"Self-check missing AGENTS.md at {agents_md}")
     else:
         raw_bytes = agents_md.read_bytes()
-        lines = len(raw_bytes.decode("utf-8", errors="replace").splitlines())
+        lines = len(raw_bytes.decode("utf-8-sig", errors="replace").splitlines())
         if lines > 45:
             issues.append(f"AGENTS.md exceeds 45 lines ({lines} lines)")
         if len(raw_bytes) > 5000:
             issues.append(f"AGENTS.md exceeds 5000 bytes ({len(raw_bytes)} bytes)")
+
+    worklog = target / "WORKLOG.md"
+    if worklog.is_file():
+        wl_lines = len(worklog.read_text(encoding="utf-8-sig", errors="replace").splitlines())
+        if wl_lines > 60:
+            warnings.append(f"WARN: WORKLOG.md exceeds 60 lines ({wl_lines} lines) — archive older entries")
 
     for md in sorted(target.glob("*.md")):
         if md.name not in STANDARD_ROOT_DOCS:
@@ -360,38 +406,20 @@ def check_self_harness(target: Path) -> tuple[list[str], list[str]]:
         return issues + [f"Self-check missing .agents/skills at {agents_skills}"], warnings
 
     agent_rel: dict[str, bytes] = {}
-    ref_pat = re.compile(r"`((?:scripts|templates)/[A-Za-z0-9_.\-/]+)`")
     for skill_dir in sorted(d for d in agents_skills.iterdir() if d.is_dir()):
         skill_md = skill_dir / "SKILL.md"
         if not skill_md.is_file():
             issues.append(f"Missing SKILL.md in {skill_dir}")
         else:
-            raw_bytes = skill_md.read_bytes()
-            text = raw_bytes.decode("utf-8", errors="replace")
-            s_lines = text.splitlines()
-            if len(s_lines) >= 35:
-                issues.append(f"{skill_md} must be < 35 lines ({len(s_lines)} lines)")
-            if len(raw_bytes) > 3000:
-                issues.append(f"{skill_md} exceeds 3000 bytes ({len(raw_bytes)} bytes)")
-            fm = re.match(r"^---\s*\n(.*?)\n---", text, re.DOTALL)
-            if not fm:
-                issues.append(f"Missing YAML frontmatter in {skill_md}")
-            else:
-                meta = {}
-                for row in fm.group(1).splitlines():
-                    if ":" in row:
-                        k, v = row.split(":", 1)
-                        meta[k.strip()] = v.strip()
-                if meta.get("name") != skill_dir.name or not re.fullmatch(r"[a-z0-9-]+", meta.get("name", "")):
-                    issues.append(f"Frontmatter name mismatch in {skill_md}: {meta.get('name')!r} != {skill_dir.name!r}")
-                if not meta.get("description"):
-                    issues.append(f"Empty frontmatter description in {skill_md}")
-            for ref in ref_pat.findall(text):
-                if not ((skill_dir / ref).exists() or (target / ref).exists()):
-                    issues.append(f"Dead reference `{ref}` in {skill_md}")
+            issues.extend(validate_skill_md(skill_md, skill_dir.name, target))
         for f in skill_dir.rglob("*"):
             if f.is_file() and "__pycache__" not in f.parts:
                 agent_rel[f.relative_to(agents_skills).as_posix()] = f.read_bytes()
+
+    packs_dir = target / "packs"
+    if packs_dir.is_dir():
+        for pack_skill_md in sorted(packs_dir.glob("*/*/SKILL.md")):
+            issues.extend(validate_skill_md(pack_skill_md, pack_skill_md.parent.name, target))
 
     if not claude_skills.is_dir():
         issues.append(f"Missing mirrored .claude/skills at {claude_skills} (run .\\sync.ps1)")
@@ -425,7 +453,7 @@ def main() -> int:
         print(f"ERROR: Scope directory does not exist: {scan_root}")
         return 1
 
-    issues, warnings = check_staged_env_and_diff_guards(target)
+    issues, warnings, secret_skipped = check_staged_env_and_diff_guards(target)
     if args.subagent_check:
         allowed = {item.strip() for item in args.allow_ledgers.split(",") if item.strip()}
         issues.extend(check_subagent_ledgers(target, allowed))
@@ -440,15 +468,16 @@ def main() -> int:
         warnings.append("WARN: php not on PATH - PHP syntax scan SKIPPED [UNVERIFIED]")
 
     if (target / "tsconfig.json").is_file():
-        npx_bin = shutil.which("npx")
-        tsc_bin = shutil.which("tsc")
-        if tsc_bin or npx_bin:
-            cmd = [tsc_bin, "--noEmit"] if tsc_bin else [npx_bin, "tsc", "--noEmit"]
-            res = subprocess.run(cmd, cwd=str(target), capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
-            if res.returncode != 0:
-                issues.append(f"TypeScript check (tsc --noEmit) failed:\n{(res.stdout or res.stderr).strip()}")
+        local_tsc = target / "node_modules" / ".bin" / ("tsc.cmd" if os.name == "nt" else "tsc")
+        if local_tsc.is_file():
+            try:
+                res = subprocess.run([str(local_tsc), "--noEmit"], cwd=str(target), capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=120, check=False)
+                if res.returncode != 0:
+                    issues.append(f"TypeScript check (tsc --noEmit) failed:\n{(res.stdout or res.stderr).strip()}")
+            except subprocess.TimeoutExpired:
+                issues.append("TypeScript check (tsc --noEmit) timed out after 120s")
         else:
-            warnings.append("WARN: tsc/npx not on PATH - TypeScript check SKIPPED [UNVERIFIED]")
+            warnings.append("WARN: local typescript not installed - TypeScript check SKIPPED [UNVERIFIED]")
 
     for w in warnings:
         print(w)
@@ -459,7 +488,8 @@ def main() -> int:
         return 1
 
     lang_list = "JSON, Python, PHP, CSS, or HTML" if PHP_BIN else "JSON, Python, CSS, or HTML"
-    print(f"PASSED: Checked {checked} file(s) in {scan_root}; no secret, leftover, 0-byte, {lang_list} issues.")
+    prefix = "PASSED (secret scan SKIPPED [UNVERIFIED])" if secret_skipped else "PASSED"
+    print(f"{prefix}: Checked {checked} file(s) in {scan_root}; no leftover, 0-byte, {lang_list} issues.")
     return 0
 
 

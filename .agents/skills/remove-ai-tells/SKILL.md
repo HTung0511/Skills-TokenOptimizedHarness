@@ -19,6 +19,7 @@ description: Use when asked to write or edit Vietnamese/English copy (product de
 - Break stacked conjunction chains (*nhằm / thông qua / đồng thời / qua đó*) into short standalone sentences.
 
 ## 4. Scannable Formatting, Fact Integrity & Output
+- **Plain Language for Skimmers (NN/g):** Replace internal jargon and unexplained acronyms with plain, everyday phrasing inline—web readers skim and skip definitions.
 - Use short prose for narrative flow and compact bullet lists for specs, pricing, or steps; limit bold to key terms only.
 - Preserve 100% of numbers, prices, formulas, citations, and proper nouns—never invent missing facts (flag contradictions or missing specs with `[CẦN BỔ SUNG: ...]`).
 - **Output:** Return the ready-to-use text first (no preamble), followed by `Cần kiểm tra/bổ sung` only if data conflicts or key specs are missing.

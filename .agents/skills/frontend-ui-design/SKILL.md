@@ -22,4 +22,5 @@ description: Use when designing or redesigning web interfaces, landing pages, or
 ## 4. Anti-Clutter & Copy Hygiene
 - No pre-heading eyebrow/kicker labels, no non-interactive decorative badges/chips, and no decorative `01`/`02` heading prefixes.
 - Max `1` primary CTA per section (use tabs, segmented controls, or selects for options) and no nested card-in-card borders.
+- **User-Centric Microcopy (NN/g):** Write all button labels, headings, placeholders, and error/cart feedback in plain, user-centric language—never internal maker jargon or unexplained acronyms.
 - Write benefit-led headings without filler adjectives.

@@ -8,11 +8,11 @@
 
 ## 2. Kiểm chứng & Quy tắc hành động
 - **File-Scoped Check (Worker được tự chạy):** `[Ví dụ: php -l <file> / eslint <file> / python -m py_compile <file>]`
-- **Global Check (Coordinator chạy ở Gate 4):** Chạy `python "$env:USERPROFILE\.claude\skills\web-and-code-delivery\scripts\verify_project.py"` (thêm `--scope wp-content/themes/<child>` cho WordPress child theme) + build/test — chỉ báo "Hoàn thành" khi exit code `0`. AI **CẤM tự chạy `git add`, `git commit`, `git push`**.
+- **Global Check (Coordinator chạy ở Gate 4):** Chạy `python .agents/skills/web-and-code-delivery/scripts/verify_project.py` (fallback: `"$env:USERPROFILE\.claude\skills\web-and-code-delivery\scripts\verify_project.py"`, thêm `--scope` nếu cần) + build/test — chỉ báo "Hoàn thành" khi exit code `0`. AI **CẤM tự chạy `git add`, `git commit`, `git push`**.
 - **Link, Don't Duplicate & English Naming:** Kiểm tra `README.md`, `SPEC.md`, `GLOSSARY.md`, `TASKS.md`, `WORKLOG.md` trước khi tạo file mới; tên file/thư mục dùng `kebab-case` tiếng Anh (`UPPER_SNAKE_CASE` cho 4 ledger).
 - **Bảo vệ & Phạm vi:** Không sửa `.env`/Production DB; dừng xin duyệt `"OK"` trước khi cài thư viện mới hoặc sửa cấu trúc gốc.
 
 ## 3. Audit Trail & Chuẩn bàn giao
-- **Anti-Rubber-Stamping:** Thay đổi `> 2` file, xóa file hoặc sửa logic cốt lõi cần `APPROVE: [action]`.
+- **Anti-Rubber-Stamping:** Thay đổi `> 3` file, xóa file hoặc sửa logic cốt lõi cần `APPROVE: [action]`.
 - **Mandatory Commit Trailers:** `User-Request:`, `Approved-Plan:`, `User-Approval:`.
 - **Spec & Glossary:** Dự án mới chưa rõ → phỏng vấn `/grill-me` và chốt `SPEC.md` & `GLOSSARY.md` (kèm 1–2 ví dụ input/output mẫu); sau sửa cốt lõi, giải thích 3–5 gạch đầu dòng.

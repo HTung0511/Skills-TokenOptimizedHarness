@@ -17,7 +17,7 @@ description: Use when building, modifying, debugging, or deploying non-WordPress
 - Do not install new third-party packages without user approval.
 
 ## 3. Verification & Handover
-- **Role-Aware Verification:** `Coordinator` runs `python .agents/skills/web-and-code-delivery/scripts/verify_project.py` (fallback: `~/.claude/skills/web-and-code-delivery/scripts/verify_project.py`, or report `verify: SKIPPED (<reason>)` if unavailable/read-only) + global lint/build/test (exit `0`); `Workers` run file-scoped checks only.
+- **Role-Aware Verification:** `Coordinator` runs `python .agents/skills/web-and-code-delivery/scripts/verify_project.py` (which already runs `tsc --noEmit` when `tsconfig.json` exists; fallback: `~/.claude/skills/web-and-code-delivery/scripts/verify_project.py`, or report `verify: SKIPPED (<reason>)`) + lint/build/test (exit `0`); `Workers` run file-scoped checks only.
 - Verify web UI layout on both desktop and mobile viewports (`build pass != browser tested`).
 - **Vietnamese Font & Headless Guard:** Put Vietnamese-capable primary fonts (`Be Vietnam Pro`, `Inter`, `system-ui`) before decorative ASCII fonts; serve previews with `Cache-Control: no-store`, `charset=utf-8`, and `?v=` cache-busting, verifying HTTP 200/MIME in headless Gate 4.
 - **Image & UI Edge-Case Guard:** Require explicit `width`/`height` on raster `<img>` tags and test UI data edge cases (e.g., cross-category filters like `unisex`, empty states).

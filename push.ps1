@@ -75,9 +75,15 @@ function Complete-Push {
 
 Write-Log -Step "INIT" -ExitCode "0" -Text "Starting automated push pipeline in $root" -Color "Cyan"
 
-# Step 1 — Local Sync
-Write-Log -Step "STEP-1" -ExitCode "-" -Text "Running .\sync.ps1..." -Color "Cyan"
-$syncRes = Invoke-LoggedCommand -Step "STEP-1" -Command { & (Join-Path $root "sync.ps1") }
+# Step 1 — Local Sync (preserve current Active Pack)
+$packNow = "none"
+$agentsPath = Join-Path $root "AGENTS.md"
+if (Test-Path $agentsPath) {
+    $agentsRaw = Get-Content -Path $agentsPath -Raw -Encoding UTF8
+    if ($agentsRaw -match 'Active Pack \(([^)]+)\)') { $packNow = $Matches[1].Trim() }
+}
+Write-Log -Step "STEP-1" -ExitCode "-" -Text "Running .\sync.ps1 -Pack $packNow..." -Color "Cyan"
+$syncRes = Invoke-LoggedCommand -Step "STEP-1" -Command { & (Join-Path $root "sync.ps1") -Pack $packNow }
 if ($syncRes.ExitCode -ne 0) {
     Write-Log -Step "STEP-1" -ExitCode $syncRes.ExitCode -Text "Local sync failed with exit code $($syncRes.ExitCode)." -Color "Red"
     Complete-Push -Success $false -Summary "Step 1 (Local Sync) failed." -Code $syncRes.ExitCode
@@ -135,15 +141,7 @@ if ($checkRes.ExitCode -ne 0) {
 }
 Write-Log -Step "STEP-4" -ExitCode "0" -Text "Harness self-check passed." -Color "Green"
 
-# Step 5 — Commit with Audit Trailers & Push
-$trailers = "User-Request: Manual workspace sync and push via push.ps1`nApproved-Plan: Sync local harness and push verified changes`nUser-Approval: Manual push.ps1 invocation by user"
-Write-Log -Step "STEP-5-COMMIT" -ExitCode "-" -Text "Running git commit -m `"$Message`"..." -Color "Cyan"
-$commitRes = Invoke-LoggedCommand -Step "STEP-5-COMMIT" -Command { git commit -m $Message -m $trailers }
-if ($commitRes.ExitCode -ne 0) {
-    Write-Log -Step "STEP-5-COMMIT" -ExitCode $commitRes.ExitCode -Text "git commit failed with exit code $($commitRes.ExitCode)." -Color "Red"
-    Complete-Push -Success $false -Summary "Step 5 (git commit) failed." -Code $commitRes.ExitCode
-}
-
+# Step 5 — Check branch (abort if detached HEAD), Commit with Audit Trailers & Push
 $branchRes = Invoke-LoggedCommand -Step "STEP-5-BRANCH" -Command { git branch --show-current }
 if ($branchRes.ExitCode -ne 0) {
     Write-Log -Step "STEP-5-BRANCH" -ExitCode $branchRes.ExitCode -Text "Failed to detect current branch (exit code $($branchRes.ExitCode))." -Color "Red"
@@ -151,7 +149,15 @@ if ($branchRes.ExitCode -ne 0) {
 }
 $branch = if ($branchRes.Output) { ($branchRes.Output | Select-Object -First 1).Trim() } else { "" }
 if ([string]::IsNullOrWhiteSpace($branch)) {
-    Complete-Push -Success $false -Summary "Detached HEAD detected after commit; aborting push." -Code 1
+    Complete-Push -Success $false -Summary "Detached HEAD detected before commit; aborting." -Code 1
+}
+
+$trailers = "User-Request: Manual workspace sync and push via push.ps1`nApproved-Plan: Sync local harness and push verified changes`nUser-Approval: Manual push.ps1 invocation by user"
+Write-Log -Step "STEP-5-COMMIT" -ExitCode "-" -Text "Running git commit -m `"$Message`"..." -Color "Cyan"
+$commitRes = Invoke-LoggedCommand -Step "STEP-5-COMMIT" -Command { git commit -m $Message -m $trailers }
+if ($commitRes.ExitCode -ne 0) {
+    Write-Log -Step "STEP-5-COMMIT" -ExitCode $commitRes.ExitCode -Text "git commit failed with exit code $($commitRes.ExitCode)." -Color "Red"
+    Complete-Push -Success $false -Summary "Step 5 (git commit) failed." -Code $commitRes.ExitCode
 }
 
 Write-Log -Step "STEP-5-PUSH" -ExitCode "-" -Text "Running git push origin $branch..." -Color "Cyan"

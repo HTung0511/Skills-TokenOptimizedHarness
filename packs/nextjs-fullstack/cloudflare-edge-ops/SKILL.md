@@ -8,7 +8,7 @@ description: Use when building, configuring, or deploying Cloudflare Workers, Pa
 ## 1. Workers, Frameworks & Bindings
 - Configure bindings (`R2`, `D1`, `KV`, `DO`) in `wrangler.jsonc` and generate strict `Env` types via `npx wrangler types` instead of hand-writing `env` interfaces.
 - Store secrets via `wrangler secret put` (prod) and `.dev.vars` (local, gitignored); never commit secrets to `wrangler.jsonc`.
-- Avoid Node.js-only APIs unless `nodejs_compat` is enabled; keep edge handlers stateless.
+- Avoid Node.js-only APIs unless `nodejs_compat` is enabled; keep edge handlers stateless and deploy Next.js via OpenNext/Workers (not deprecated `next-on-pages`).
 
 ## 2. Durable Objects, D1 & R2 Edge Rules
 - Use Durable Objects for stateful realtime rooms/WebSockets with transactional storage/SQLite and socket cleanup.

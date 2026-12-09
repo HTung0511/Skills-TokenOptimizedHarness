@@ -10,10 +10,10 @@ description: Use when designing Drizzle ORM schemas (Turso/libSQL or PostgreSQL)
 - Use `drizzle-kit generate` and `drizzle-kit migrate` for schema changes; never edit production DBs manually.
 - Enforce explicit foreign keys (`references(() => ..., { onDelete: 'cascade' })`) on relational tables.
 
-## 2. Required Indexes & Pagination
-- `tasks`: add composite indexes on `(projectId, status)` and `(assigneeId, updatedAt)`.
-- `messages`: add composite index on `(channelId, createdAt)` and use cursor-based pagination for timeline queries.
-- `attachments`: add indexes on `(entityType, entityId)` and `(uploaderId, createdAt)`.
+## 2. Example Indexes & Pagination (e.g., `tasks`, `messages`, `attachments`)
+- Example `tasks`: composite indexes on `(projectId, status)` and `(assigneeId, updatedAt)`.
+- Example `messages`: composite index on `(channelId, createdAt)` + cursor-based pagination.
+- Example `attachments`: indexes on `(entityType, entityId)` and `(uploaderId, createdAt)`.
 
 ## 3. Realtime & Optimistic UI
 - Scope realtime subscriptions to active room/channel IDs inside `useEffect` and always return a cleanup/unsubscribe function.

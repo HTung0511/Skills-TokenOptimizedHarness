@@ -10,20 +10,12 @@ Lightweight, token-optimized Multi-Agent Harness for **Local IDEs** (Antigravity
 - `push.ps1` / `push.bat` — Manual user-invoked sync, stage, `verify_project.py --self-check` gate, audit-trail commit, and push utility (logs to `logs/push.log`).
 - `templates/` — Standardized project starters: `SPEC.md`, `TASKS.md`, `GLOSSARY.md`, `WORKLOG.md`, and `project-rule.md`.
 - `.agents/rules/project-rule.md` — Active workspace guardrails for maintaining this harness repo.
-- `.agents/skills/` (11 compressed skills, `< 35` lines each, mirrored to `.claude/skills/`):
-  - **Core & Orchestration:**
-    - `environment-and-connector-ops` — Capability-flag runtime probe (Tiers 1A, 1B, 2A, 2B, 3) & cross-tier guardrails.
-    - `multi-job-orchestration` — 4-Gate Coordinator-Subagent protocol with Fast-Track bypass, file ownership locks, and Gate 4 convergence.
-    - `doc-and-knowledge-ops` — Index-first linking, 4-Ledger Cap, `WORKLOG.md` 60-line pruning, `[VERIFIED]`/`[REPORTED]`/`[UNVERIFIED]` tags, and `_archive/` disposition.
-    - `grill-me` — One-question-at-a-time interview with `[LOCKED]`/`[ASSUMPTION]` state tags, `UNLOCK:` protocol, `Invariants`, and `Out-of-Scope`.
-    - `research-and-defense` — Source separation, raw number integrity, epistemic tagging, and slide/report audit.
-    - `web-and-code-delivery` (+ `scripts/verify_project.py`) — Repo Map First, modular code standards, and deterministic verification.
-  - **WordPress / WooCommerce Pack:**
-    - `wordpress-architect-and-developer` — Pre-edit comprehension, WP/WooCommerce HPOS standards, and child-theme/plugin safety.
-    - `wp-audit-and-inventory` — Architecture triage and per-page template/plugin/asset bloat inventory.
-    - `wp-performance` — Core Web Vitals budgets, `wp_options` autoload audit, asset dequeueing, and media optimization.
-    - `wp-lightweight-ui-standards` — Semantic HTML, modern native CSS, zero unnecessary JS bloat, and conditional child-theme enqueueing.
-    - `wp-qa-testing` — Post-edit responsive, console/network, CWV, and project verification checklist.
+- `.agents/skills/` (10 Core Skills + active Stack Pack, `< 35` lines each, mirrored to `.claude/skills/`):
+  - **Core & Orchestration (10 Skills):**
+    - `environment-and-connector-ops`, `multi-job-orchestration`, `doc-and-knowledge-ops`, `grill-me`, `research-and-defense`, `web-and-code-delivery`, `frontend-ui-design`, `remove-ai-tells`, `luxury-product-copywriting`, `security-audit-guard`.
+  - **Stack Packs (`packs/`, 9 Pack Skills):**
+    - `wordpress` (5 skills): `wordpress-architect-and-developer`, `wp-audit-and-inventory`, `wp-performance`, `wp-lightweight-ui-standards`, `wp-qa-testing`.
+    - `nextjs-fullstack` (4 skills): `ts-nextjs-fullstack`, `db-drizzle-realtime`, `storage-r2-presigned`, `cloudflare-edge-ops`.
 
 ## Quick Start & Usage
 
