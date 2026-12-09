@@ -1,5 +1,7 @@
-param(
+﻿param(
     [string]$InitProject = "",
+    [ValidateSet('none', 'wordpress', 'nextjs-fullstack')]
+    [string]$Pack = "none",
     [switch]$PruneGlobal
 )
 
@@ -8,6 +10,7 @@ $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $agentsFile = Join-Path $root "AGENTS.md"
 $agentsSkills = Join-Path $root ".agents\skills"
 $claudeSkills = Join-Path $root ".claude\skills"
+$packsDir = Join-Path $root "packs"
 $archiveDir = Join-Path $root "_archive"
 $globalGeminiDir = Join-Path $env:USERPROFILE ".gemini"
 $globalSkillsDir = Join-Path $globalGeminiDir "config\skills"
@@ -51,6 +54,34 @@ if ($InitProject) {
 if (-not (Test-Path $agentsFile)) { throw "Missing AGENTS.md at $agentsFile" }
 if (-not (Test-Path $agentsSkills)) { throw "Missing .agents\skills at $agentsSkills" }
 
+# 0. Switch Stack Pack in .agents\skills and update AGENTS.md Section 3
+if (Test-Path $packsDir) {
+    Get-ChildItem -Path $packsDir -Directory | ForEach-Object {
+        Get-ChildItem -Path $_.FullName -Directory | ForEach-Object {
+            $inAgents = Join-Path $agentsSkills $_.Name
+            if (Test-Path $inAgents) { Remove-Item -Path $inAgents -Recurse -Force }
+        }
+    }
+}
+
+$packLine = "  - Active Pack (none): Chỉ nạp 8 Core Skills."
+if ($Pack -ne "none") {
+    $selectedPackDir = Join-Path $packsDir $Pack
+    if (-not (Test-Path $selectedPackDir)) { throw "Missing pack directory: $selectedPackDir" }
+    $packSkillNames = @()
+    Get-ChildItem -Path $selectedPackDir -Directory | ForEach-Object {
+        Copy-Item -Path $_.FullName -Destination (Join-Path $agentsSkills $_.Name) -Recurse -Force
+        $packSkillNames += "``$($_.Name)``"
+    }
+    $packLine = "  - Active Pack ($Pack): $($packSkillNames -join ', ')."
+}
+
+$agentsContent = Get-Content -Path $agentsFile -Encoding UTF8
+$updatedAgents = $agentsContent | ForEach-Object {
+    if ($_ -match '^\s*-\s*(WordPress|Active Pack)') { $packLine } else { $_ }
+}
+Set-Content -Path $agentsFile -Value $updatedAgents -Encoding UTF8
+
 $validSkills = @(Get-ChildItem -Path $agentsSkills -Directory | Select-Object -ExpandProperty Name)
 if (@($validSkills).Count -eq 0) { throw "No skill directories found in $agentsSkills; aborting sync." }
 
@@ -86,5 +117,5 @@ foreach ($entry in $targets) {
     }
 }
 
-Write-Output "Synced AGENTS.md -> $gemDest and $claudeDest"
+Write-Output "Synced AGENTS.md -> $gemDest and $claudeDest (Pack=$Pack)"
 Write-Output "Synced .agents\skills -> $globalSkillsDir, $globalClaudeSkillsDir, and $claudeSkills (PruneGlobal=$($PruneGlobal.IsPresent))"

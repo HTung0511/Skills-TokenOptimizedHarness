@@ -17,7 +17,7 @@ SKIP_DIRS = {
     ".git", "node_modules", "__pycache__", ".venv", "venv", "dist", "build",
     "wp-admin", "wp-includes", "vendor", ".claude", ".gemini",
 }
-SKIP_REL_PREFIXES = ("wp-content/uploads", "wp-content/cache", "wp-content/upgrade")
+SKIP_REL_PREFIXES = ("wp-content/uploads", "wp-content/cache", "wp-content/upgrade", "src/components/ui", "drizzle")
 LEDGER_FILES = {"SPEC.md", "TASKS.md", "GLOSSARY.md", "WORKLOG.md"}
 STANDARD_ROOT_DOCS = LEDGER_FILES | {"AGENTS.md", "CLAUDE.md", "GEMINI.md", "README.md"}
 ZERO_BYTE_EXEMPT = {"__init__.py", ".gitkeep"}
@@ -437,6 +437,17 @@ def main() -> int:
     issues.extend(file_issues)
     if not PHP_BIN and php_skipped:
         warnings.append("WARN: php not on PATH - PHP syntax scan SKIPPED [UNVERIFIED]")
+
+    if (target / "tsconfig.json").is_file():
+        npx_bin = shutil.which("npx")
+        tsc_bin = shutil.which("tsc")
+        if tsc_bin or npx_bin:
+            cmd = [tsc_bin, "--noEmit"] if tsc_bin else [npx_bin, "tsc", "--noEmit"]
+            res = subprocess.run(cmd, cwd=str(target), capture_output=True, text=True, encoding="utf-8", errors="replace", check=False)
+            if res.returncode != 0:
+                issues.append(f"TypeScript check (tsc --noEmit) failed:\n{(res.stdout or res.stderr).strip()}")
+        else:
+            warnings.append("WARN: tsc/npx not on PATH - TypeScript check SKIPPED [UNVERIFIED]")
 
     for w in warnings:
         print(w)

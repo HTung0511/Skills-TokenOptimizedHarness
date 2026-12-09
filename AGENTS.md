@@ -1,4 +1,4 @@
-# GLOBAL RULES — Quy tắc lõi toàn hệ thống
+﻿# GLOBAL RULES — Quy tắc lõi toàn hệ thống
 - **Phiên bản:** v2.3 (Token-Optimized Harness) | **Thứ tự ưu tiên:** `Scope/Read-Only > Role > Capability Tier > Workflow`.
 
 ## 1. Ngôn ngữ & Giao tiếp
@@ -21,7 +21,7 @@
   - Môi trường & Tài liệu: `environment-and-connector-ops`, `doc-and-knowledge-ops`, `remove-ai-tells` (biên tập/viết văn bản ngắn gọn, tự nhiên, dễ đọc).
   - Nghiên cứu, Code & Điều phối: `research-and-defense`, `web-and-code-delivery`, `grill-me`, `multi-job-orchestration`.
   - UI & Thiết kế Giao diện: `frontend-ui-design` (kết hợp `web-and-code-delivery` hoặc `wp-lightweight-ui-standards`).
-  - WordPress: `wordpress-architect-and-developer`, `wp-audit-and-inventory`, `wp-performance`, `wp-lightweight-ui-standards`, `wp-qa-testing`.
+  - Active Pack (none): Chỉ nạp 8 Core Skills.
 
 ## 4. Ranh giới An toàn, Git & State
 - **Bảo mật & Sao lưu:** Không ghi cứng API key/token/mật khẩu; không sửa file test gốc/protocol. Backup hoặc xin commit sạch trước khi sửa hàng loạt.
