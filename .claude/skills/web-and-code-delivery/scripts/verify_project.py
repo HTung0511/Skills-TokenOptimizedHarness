@@ -45,6 +45,7 @@ SECRET_PATTERNS = [
     ("GitHub fine-grained PAT", re.compile(r"github_pat_[A-Za-z0-9_]{20,}")),
     ("Google API key", re.compile(r"AIza[0-9A-Za-z\-_]{35}")),
     ("AWS Access Key", re.compile(r"AKIA[0-9A-Z]{16}")),
+    ("Hardcoded R2/AWS/Turso secret", re.compile(r"(?:R2_SECRET_ACCESS_KEY|AWS_SECRET_ACCESS_KEY|TURSO_AUTH_TOKEN|DATABASE_AUTH_TOKEN)\s*[:=]\s*[\"'][A-Za-z0-9/+=._-]{16,}[\"']")),
     ("WP DB_PASSWORD/Salt literal", re.compile(r"define\(\s*['\"](?:DB_PASSWORD|AUTH_KEY|SECURE_AUTH_KEY|LOGGED_IN_KEY|NONCE_KEY|AUTH_SALT|SECURE_AUTH_SALT|LOGGED_IN_SALT|NONCE_SALT)['\"]\s*,\s*['\"][^'\"]{8,}['\"]")),
     ("Private Key block", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 ]
