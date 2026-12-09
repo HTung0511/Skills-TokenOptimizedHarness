@@ -31,11 +31,11 @@ Lightweight, token-optimized Multi-Agent Harness for **Local IDEs** (Antigravity
    ```powershell
    .\sync.ps1
    ```
-2. **Bootstrap a new project:**
+2. **Bootstrap a new project (with active Stack Pack):**
    ```powershell
-   .\sync.ps1 -InitProject <path>
+   .\sync.ps1 -Pack nextjs-fullstack -TargetDir "<path>"
    ```
-   *(Scaffolds `SPEC.md`, `TASKS.md`, `GLOSSARY.md`, `WORKLOG.md`, and `.agents/rules/project-rule.md` without overwriting existing files.)*
+   *(Scaffolds `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.agents/skills/`, `.claude/skills/`, `.agents/rules/project-rule.md`, and `SPEC.md`/`TASKS.md`/`GLOSSARY.md`/`WORKLOG.md` without overwriting existing project state.)*
 3. **Verify workspace or project:**
    ```powershell
    # Standard check (staged .env, 0-byte, JSON, HTML, Python AST; auto-runs self-check in AI_WorkSpace)
